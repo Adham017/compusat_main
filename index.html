@@ -8,11 +8,13 @@
       content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com; object-src 'none'; base-uri 'none'; form-action 'self'"
     />
     <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
     <meta
       name="description"
       content="CompuSAT — SAT tayyorgarligi uchun xavfsiz, shaxsiy o‘quv ilovasi."
     />
     <title>CompuSAT — shaxsiy SAT rejangiz</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="style.css" />
     <script src="auth.js" defer vite-ignore></script>
     <script src="questions-bank.js" defer vite-ignore></script>
@@ -127,10 +129,6 @@
 
         <div class="auth-stage">
           <div class="boy-wrap" id="boy-wrap" aria-label="Yashil hudili do‘stona bola">
-            <picture class="boy-replacement">
-              <source srcset="assets/boy.svg" type="image/svg+xml" />
-              <img src="assets/boy.png" alt="" />
-            </picture>
             <svg class="boy" viewBox="0 0 280 440" role="img" aria-hidden="true">
               <g class="boy-shadow"><ellipse cx="140" cy="420" rx="86" ry="14" /></g>
               <g class="boy-legs">
@@ -488,6 +486,7 @@
                   <div class="roadmap-actions">
                     <button class="button button-primary" type="button" id="start-english-mock">54 savolli Mock Testni boshlash</button>
                     <button class="button button-quiet" type="button" id="regen-mock-roadmap" hidden>Mock natijadan AI Roadmap tuzish</button>
+                    <button class="button button-quiet" type="button" id="view-last-mock" hidden>Oxirgi natijani ko‘rish</button>
                   </div>
                 </div>
               </div>

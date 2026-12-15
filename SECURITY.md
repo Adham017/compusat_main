@@ -9,10 +9,11 @@ CompuSAT is a static, local-first study application. This document describes the
 - Password verifiers and salts are stored in IndexedDB, separate from ordinary study data.
 - Session identifiers are generated with `crypto.getRandomValues` and exist only in `sessionStorage`.
 - Repeated failed sign-in attempts receive a progressive delay after five failures.
-- `localStorage` contains only the public profile name/email, theme/accessibility preferences, and study progress.
+- `localStorage` contains only the public profile name/email, theme/accessibility preferences, study progress, and (when the user enables AI features) the AI provider configuration and API key. The API key is stored locally in plain text, never sent anywhere except the selected provider endpoint over HTTPS, and can be cleared from the Profile view.
 - User-provided text is inserted with `textContent` and DOM APIs. The app does not render user-controlled strings with `innerHTML`.
-- JSON imports are limited to 2 MB, parsed as data, validated against an explicit schema, rejected on unknown fields, and constrained by type/range/length.
-- The HTML includes a strict CSP meta policy: same-origin scripts, styles, images, fonts, and connections only; no inline scripts; no `eval`; no objects; no base URI.
+- JSON imports are limited to 2 MB, parsed as data, validated against an explicit schema (including nested roadmaps, mock results/progress, mistakes, vocabulary, quiz, score history, and active days), rejected on unknown fields, and constrained by type/range/length before anything is written to `localStorage`.
+- The HTML includes a strict CSP meta policy: same-origin scripts, styles, images, and fonts; network connections limited to same-origin plus the configured Gemini/OpenAI API endpoints; no inline scripts; no `eval`; no objects; no base URI.
+- `index.html` and `styleguide.html` carry `robots: noindex, nofollow` meta tags so the pages are not indexed even when deployed as plain static files without the Vite build step.
 - The application has no third-party scripts, fonts, analytics, CDNs, API keys, or embedded secrets.
 - External calculator links open with `target="_blank"` and `rel="noopener noreferrer"`.
 - Authentication logic is isolated behind `CompuAuth.signUp`, `CompuAuth.logIn`, `CompuAuth.logOut`, and `CompuAuth.currentUser`.
@@ -23,7 +24,8 @@ CompuSAT is a static, local-first study application. This document describes the
 - A CSP delivered through a `<meta>` tag cannot express every directive available to an HTTP response header, and it does not protect content that appears before the tag.
 - A static site cannot enforce HTTP headers, centralized rate limits, account recovery, email verification, audit logging, device revocation, or cross-device sessions.
 - Local progressive delays discourage casual guessing but are not a substitute for server-side rate limiting.
-- Local data is not encrypted at rest beyond browser/platform storage protections.
+- Local data (including any saved AI API key) is not encrypted at rest beyond browser/platform storage protections.
+- The local session flag lives in `sessionStorage`/`localStorage` and can be edited by anyone with access to the browser profile; authentication is a local profile convenience, not a server-verified boundary.
 - Clearing site data removes the profile and study history. There is no remote recovery.
 - This implementation must not be used to store sensitive real-world student records on a server without a proper backend security review.
 

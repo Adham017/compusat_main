@@ -40,6 +40,7 @@
     eliminationMode: false,
     seconds: 1200,
     timer: null,
+    finished: false,
   };
 
   const mockState = {
@@ -56,9 +57,12 @@
   };
 
   const quizState = {
+    date: null,
+    order: [],
     index: 0,
     score: 0,
     answered: false,
+    selected: null,
   };
 
   let activeVocabIndex = 0;
@@ -147,6 +151,7 @@
       mathTarget: 760,
       mathDomainStats: null,
       mathWrongIndices: [],
+      mathAnswers: [],
       roadmapSection: "english",
       englishPath: "ielts",
       roadmaps: {
@@ -161,40 +166,189 @@
         learnedWords: [],
         customWords: [],
       },
+      quiz: {
+        date: todayIso(),
+        order: null,
+        index: 0,
+        score: 0,
+        answered: false,
+        selected: null,
+      },
       activeDays: [todayIso()],
     };
+  }
+
+  function isPlainObject(value) {
+    return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function stringValue(value, limit) {
+    return typeof value === "string" ? value.slice(0, limit) : "";
+  }
+
+  function hashString(value) {
+    let hash = 2166136261;
+    for (let index = 0; index < value.length; index += 1) {
+      hash ^= value.charCodeAt(index);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+  }
+
+  function seededRandom(seed) {
+    let state = seed || 1;
+    return () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+  }
+
+  function getDailyQuizOrder(dateIso) {
+    const order = dailyQuizQuestions.map((_, index) => index);
+    const random = seededRandom(hashString(dateIso));
+    for (let index = order.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(random() * (index + 1));
+      [order[index], order[swapIndex]] = [order[swapIndex], order[index]];
+    }
+    return order;
+  }
+
+  function sanitizeQuizState(rawQuiz) {
+    const today = todayIso();
+    const length = dailyQuizQuestions.length;
+    const fresh = {
+      date: today,
+      order: getDailyQuizOrder(today),
+      index: 0,
+      score: 0,
+      answered: false,
+      selected: null,
+    };
+    if (!isPlainObject(rawQuiz) || rawQuiz.date !== today) return fresh;
+    const order = Array.isArray(rawQuiz.order) && rawQuiz.order.length === length &&
+      rawQuiz.order.every((value) => Number.isInteger(value) && value >= 0 && value < length) &&
+      new Set(rawQuiz.order).size === length
+      ? rawQuiz.order.slice()
+      : fresh.order;
+    const index = Number.isInteger(rawQuiz.index) && rawQuiz.index >= 0 && rawQuiz.index <= length ? rawQuiz.index : 0;
+    const score = Number.isInteger(rawQuiz.score) && rawQuiz.score >= 0 && rawQuiz.score <= length ? rawQuiz.score : 0;
+    const answered = Boolean(rawQuiz.answered) && index < length;
+    const selected = Number.isInteger(rawQuiz.selected) && rawQuiz.selected >= 0 && rawQuiz.selected < 4 ? rawQuiz.selected : null;
+    return { date: today, order, index, score, answered, selected: answered ? selected : null };
+  }
+
+  function sanitizeStoredPlan(plan) {
+    if (!isPlainObject(plan) || !Array.isArray(plan.weeks)) return null;
+    const weeks = plan.weeks.slice(0, 8).map((week, index) => {
+      if (!isPlainObject(week) || !Array.isArray(week.tasks)) return null;
+      const tasks = week.tasks.slice(0, 4)
+        .filter((task) => isPlainObject(task) && typeof task.text === "string")
+        .map((task) => ({ text: task.text.slice(0, 140), done: Boolean(task.done) }));
+      if (!tasks.length) return null;
+      return {
+        ...week,
+        week: Number.isFinite(Number(week.week)) ? Number(week.week) : index + 1,
+        title: stringValue(week.title, 80) || `${index + 1}-hafta`,
+        goal: stringValue(week.goal, 200),
+        hours: Math.max(1, Math.min(24, Number(week.hours) || 6)),
+        focus: stringValue(week.focus, 48) || "SAT",
+        tasks,
+      };
+    }).filter(Boolean);
+    if (!weeks.length) return null;
+    return {
+      ...plan,
+      title: stringValue(plan.title, 80) || "Shaxsiy 8 haftalik reja",
+      summary: stringValue(plan.summary, 420),
+      focusAreas: Array.isArray(plan.focusAreas)
+        ? plan.focusAreas.filter((area) => typeof area === "string").slice(0, 8).map((area) => area.slice(0, 48))
+        : [],
+      weeks,
+    };
+  }
+
+  function sanitizeStoredMistakes(list) {
+    if (!Array.isArray(list)) return null;
+    return list.slice(0, 60)
+      .filter((item) => isPlainObject(item) && typeof item.title === "string" && item.title.trim())
+      .map((item, index) => ({
+        id: stringValue(item.id, 80) || `m-restored-${index}`,
+        tag: stringValue(item.tag, 32) || "SAT",
+        title: stringValue(item.title, 120),
+        note: stringValue(item.note, 200),
+        section: stringValue(item.section, 16) || "SAT",
+        date: stringValue(item.date, 40),
+      }));
+  }
+
+  function sanitizeStoredVocab(rawVocab) {
+    const vocab = isPlainObject(rawVocab) ? rawVocab : {};
+    const learnedWords = Array.isArray(vocab.learnedWords)
+      ? vocab.learnedWords.filter((word) => typeof word === "string").slice(0, 200).map((word) => word.slice(0, 80))
+      : [];
+    const customWords = Array.isArray(vocab.customWords)
+      ? vocab.customWords.slice(0, 100)
+        .filter((item) => isPlainObject(item) && typeof item.word === "string" && item.word.trim())
+        .map((item) => ({
+          word: stringValue(item.word, 40),
+          pron: stringValue(item.pron, 80) || "shaxsiy so‘z",
+          meaning: stringValue(item.meaning, 80) || "Shaxsiy lug‘at so‘zi",
+          example: stringValue(item.example, 240),
+        }))
+      : [];
+    return { learnedWords, customWords };
   }
 
   function readStudyData() {
     const base = defaultStudyState();
     try {
       const raw = JSON.parse(localStorage.getItem(STUDY_STORAGE_KEY) || "{}");
+      const storedMistakes = sanitizeStoredMistakes(raw.mistakes);
+      const storedHistory = Array.isArray(raw.scoreHistory)
+        ? raw.scoreHistory
+          .filter((item) => isPlainObject(item) && Number.isFinite(item.total) &&
+            Number.isFinite(item.rw) && Number.isFinite(item.math))
+          .slice(-12)
+          .map((item) => ({
+            label: stringValue(item.label, 40),
+            total: item.total,
+            rw: item.rw,
+            math: item.math,
+          }))
+        : [];
       return {
         ...base,
         tasks: Array.isArray(raw.tasks) ? raw.tasks.slice(0, 20).map(Boolean) : base.tasks,
-        ieltsScore: typeof raw.ieltsScore === "number" ? raw.ieltsScore : null,
-        englishTarget: typeof raw.englishTarget === "number" ? raw.englishTarget : base.englishTarget,
-        englishMockResult: raw.englishMockResult && typeof raw.englishMockResult === "object" ? raw.englishMockResult : null,
-        englishMockProgress: raw.englishMockProgress && typeof raw.englishMockProgress === "object" ? raw.englishMockProgress : null,
-        mathScore: typeof raw.mathScore === "number" ? raw.mathScore : null,
-        mathTarget: typeof raw.mathTarget === "number" ? raw.mathTarget : base.mathTarget,
-        mathDomainStats: raw.mathDomainStats && typeof raw.mathDomainStats === "object" ? raw.mathDomainStats : null,
-        mathWrongIndices: Array.isArray(raw.mathWrongIndices) ? raw.mathWrongIndices : [],
+        ieltsScore: typeof raw.ieltsScore === "number" && Number.isFinite(raw.ieltsScore) ? raw.ieltsScore : null,
+        englishTarget: typeof raw.englishTarget === "number" && Number.isFinite(raw.englishTarget) ? raw.englishTarget : base.englishTarget,
+        englishMockResult: isPlainObject(raw.englishMockResult) && typeof raw.englishMockResult.score === "number" ? raw.englishMockResult : null,
+        englishMockProgress: isPlainObject(raw.englishMockProgress) && Array.isArray(raw.englishMockProgress.answers) ? raw.englishMockProgress : null,
+        mathScore: typeof raw.mathScore === "number" && Number.isFinite(raw.mathScore) ? raw.mathScore : null,
+        mathTarget: typeof raw.mathTarget === "number" && Number.isFinite(raw.mathTarget) ? raw.mathTarget : base.mathTarget,
+        mathDomainStats: isPlainObject(raw.mathDomainStats) ? raw.mathDomainStats : null,
+        mathWrongIndices: Array.isArray(raw.mathWrongIndices)
+          ? raw.mathWrongIndices.filter((index) => Number.isInteger(index) && index >= 0 && index < mathQuestions.length)
+          : [],
+        mathAnswers: Array.isArray(raw.mathAnswers)
+          ? raw.mathAnswers.slice(0, mathQuestions.length).map((value) => (
+            Number.isInteger(value) && value >= 0 && value < 4 ? value : null
+          ))
+          : [],
         roadmapSection: raw.roadmapSection === "math" ? "math" : "english",
         englishPath: raw.englishPath === "mock" ? "mock" : "ielts",
         roadmaps: {
-          english: raw.roadmaps?.english && Array.isArray(raw.roadmaps.english.weeks) ? raw.roadmaps.english : null,
-          math: raw.roadmaps?.math && Array.isArray(raw.roadmaps.math.weeks) ? raw.roadmaps.math : null,
+          english: sanitizeStoredPlan(raw.roadmaps?.english),
+          math: sanitizeStoredPlan(raw.roadmaps?.math),
         },
         examDate: typeof raw.examDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.examDate) ? raw.examDate : base.examDate,
-        examTarget: typeof raw.examTarget === "number" ? raw.examTarget : base.examTarget,
-        scoreHistory: Array.isArray(raw.scoreHistory) ? raw.scoreHistory.slice(-12) : [],
-        mistakes: Array.isArray(raw.mistakes) ? raw.mistakes.slice(0, 60) : base.mistakes,
-        vocab: {
-          learnedWords: Array.isArray(raw.vocab?.learnedWords) ? raw.vocab.learnedWords.slice(0, 200) : [],
-          customWords: Array.isArray(raw.vocab?.customWords) ? raw.vocab.customWords.slice(0, 100) : [],
-        },
-        activeDays: Array.isArray(raw.activeDays) && raw.activeDays.length ? raw.activeDays.slice(-60) : base.activeDays,
+        examTarget: typeof raw.examTarget === "number" && Number.isFinite(raw.examTarget) ? raw.examTarget : base.examTarget,
+        scoreHistory: storedHistory,
+        mistakes: storedMistakes !== null ? storedMistakes : base.mistakes,
+        vocab: sanitizeStoredVocab(raw.vocab),
+        quiz: sanitizeQuizState(raw.quiz),
+        activeDays: Array.isArray(raw.activeDays) && raw.activeDays.length
+          ? raw.activeDays.filter((day) => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day)).slice(-60)
+          : base.activeDays,
       };
     } catch {
       return base;
@@ -216,13 +370,23 @@
     }
   }
 
+  function getEnglishResultKind(data) {
+    if (data.englishPath === "mock") {
+      if (data.englishMockResult && typeof data.englishMockResult.score === "number") return "mock";
+      if (typeof data.ieltsScore === "number") return "ielts";
+    } else {
+      if (typeof data.ieltsScore === "number") return "ielts";
+      if (data.englishMockResult && typeof data.englishMockResult.score === "number") return "mock";
+    }
+    if (data.englishMockResult && typeof data.englishMockResult.score === "number") return "mock";
+    if (typeof data.ieltsScore === "number") return "ielts";
+    return null;
+  }
+
   function getEstimatedRWScore(data) {
-    if (data.englishMockResult && typeof data.englishMockResult.score === "number") {
-      return data.englishMockResult.score;
-    }
-    if (typeof data.ieltsScore === "number") {
-      return window.CompuAI.ieltsToSatRW(data.ieltsScore);
-    }
+    const kind = getEnglishResultKind(data);
+    if (kind === "mock") return data.englishMockResult.score;
+    if (kind === "ielts") return window.CompuAI.ieltsToSatRW(data.ieltsScore);
     return null;
   }
 
@@ -248,13 +412,6 @@
     const filterSupport = CSS.supports("backdrop-filter", 'url("#liquid-edge") blur(1px)');
     if (filterSupport) {
       $$(".liquid-filter").forEach((element) => element.classList.add("is-supported"));
-    }
-
-    const replacement = $(".boy-replacement img");
-    if (replacement) {
-      replacement.addEventListener("load", () => {
-        if (replacement.naturalWidth > 0) $("#boy-wrap").classList.add("has-replacement");
-      });
     }
   }
 
@@ -467,6 +624,16 @@
     });
   }
 
+  function runViewTransition(update) {
+    if (!document.startViewTransition) {
+      update();
+      return;
+    }
+    const transition = document.startViewTransition(update);
+    transition.ready.catch(() => {});
+    transition.finished.catch(() => {});
+  }
+
   function enterApp(profile, animated) {
     currentUser = profile;
     const auth = $("#auth-screen");
@@ -479,8 +646,8 @@
       updateDockIndicator();
       $("#main-content").focus({ preventScroll: true });
     };
-    if (animated && document.startViewTransition) {
-      document.startViewTransition(swap);
+    if (animated) {
+      runViewTransition(swap);
     } else {
       swap();
     }
@@ -520,12 +687,24 @@
     });
   }
 
+  function pauseMockTimer() {
+    if (!mockState.finished && !mockState.inBreak) saveMockProgress();
+    window.clearInterval(mockState.timer);
+    mockState.timer = null;
+  }
+
+  function pauseMathTimer() {
+    window.clearInterval(mathState.timer);
+    mathState.timer = null;
+  }
+
   function navigate(view) {
     if (!viewMeta[view] || view === currentView) {
       closeOpenDialogs();
       return;
     }
     const change = () => {
+      const previousView = currentView;
       currentView = view;
       $$("[data-view-panel]").forEach((panel) => {
         panel.classList.toggle("active", panel.dataset.viewPanel === view);
@@ -542,16 +721,24 @@
       $("#view-title").textContent = viewMeta[view][1];
       closeOpenDialogs();
       updateDockIndicator();
+      if (previousView === "math" && view !== "math") {
+        pauseMathTimer();
+      }
+      if (previousView === "english-mock" && view !== "english-mock") {
+        pauseMockTimer();
+      }
+      if (view === "math" && !mathState.finished) {
+        startMathTimer();
+      }
+      if (view === "roadmap") {
+        renderRoadmapView();
+      }
       if (view === "dashboard" || view === "progress") {
         refreshDashboardAndProgress();
       }
       $("#main-content").focus({ preventScroll: true });
     };
-    if (document.startViewTransition) {
-      document.startViewTransition(change);
-    } else {
-      change();
-    }
+    runViewTransition(change);
   }
 
   function updateDockIndicator() {
@@ -913,6 +1100,7 @@
         const section = btn.dataset.roadmapSection;
         saveStudyData({ roadmapSection: section });
         renderRoadmapView();
+        refreshDashboardAndProgress();
       });
     });
 
@@ -922,6 +1110,8 @@
         const path = btn.dataset.englishPath;
         saveStudyData({ englishPath: path });
         renderRoadmapView();
+        renderSkillsResult(readStudyData());
+        refreshDashboardAndProgress();
       });
     });
 
@@ -1007,7 +1197,7 @@
 
     $("#ielts-score").value = String(ieltsScore);
     $("#roadmap-ielts-score").value = String(ieltsScore);
-    renderIeltsResult(ieltsScore);
+    renderSkillsResult(readStudyData());
 
     await generateAndStoreRoadmap({
       section: "english",
@@ -1102,9 +1292,11 @@
     if (data.englishMockResult) {
       $("#mock-last-summary").textContent = `Oxirgi natija: ${data.englishMockResult.score}/800 (${data.englishMockResult.rawCorrect}/54 to‘g‘ri)`;
       $("#regen-mock-roadmap").hidden = false;
+      $("#view-last-mock").hidden = false;
     } else {
       $("#mock-last-summary").textContent = "Hali 54 savolli mock test topshirilmagan.";
       $("#regen-mock-roadmap").hidden = true;
+      $("#view-last-mock").hidden = true;
     }
 
     // Math setup status
@@ -1307,6 +1499,7 @@
       $("#mock-eliminate-toggle").textContent = mockState.eliminationMode
         ? "O‘chirishni tugatish"
         : "Variantlarni o‘chirish";
+      saveMockProgress();
     });
 
     $("#mock-mark-review").addEventListener("click", (event) => {
@@ -1314,12 +1507,14 @@
       mockState.review.has(globalIdx) ? mockState.review.delete(globalIdx) : mockState.review.add(globalIdx);
       event.currentTarget.classList.toggle("marked", mockState.review.has(globalIdx));
       renderMockNav();
+      saveMockProgress();
       showToast(mockState.review.has(globalIdx) ? "Ko‘rib chiqish uchun belgilandi" : "Belgi olib tashlandi");
     });
 
     $("#mock-prev-question").addEventListener("click", () => {
       if (mockState.index > 0) {
         mockState.index -= 1;
+        saveMockProgress();
         renderMockQuestion();
       }
     });
@@ -1364,6 +1559,7 @@
     });
 
     $("#mock-ai-analyze").addEventListener("click", runMockAiAnalysis);
+    $("#view-last-mock").addEventListener("click", showSavedMockResults);
   }
 
   function openEnglishMockView() {
@@ -1377,6 +1573,19 @@
       mockState.seconds = Math.max(30, Number(data.englishMockProgress.seconds) || 1920);
       mockState.inBreak = Boolean(data.englishMockProgress.inBreak);
       mockState.finished = false;
+      mockState.review = new Set(
+        (Array.isArray(data.englishMockProgress.review) ? data.englishMockProgress.review : [])
+          .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < englishMockQuestions.length)
+      );
+      mockState.eliminated = englishMockQuestions.map((_, questionIdx) => {
+        const stored = Array.isArray(data.englishMockProgress.eliminated?.[questionIdx])
+          ? data.englishMockProgress.eliminated[questionIdx]
+          : [];
+        return new Set(stored.filter((opt) => Number.isInteger(opt) && opt >= 0 && opt < 4));
+      });
+      mockState.eliminationMode = false;
+      $("#mock-answer-list").classList.remove("elimination-mode");
+      $("#mock-eliminate-toggle").textContent = "Variantlarni o‘chirish";
     } else {
       resetMockStateOnly();
     }
@@ -1399,11 +1608,13 @@
     mockState.index = 0;
     mockState.answers = Array(englishMockQuestions.length).fill(null);
     mockState.eliminated = englishMockQuestions.map(() => new Set());
-    mockState.review.clear();
+    mockState.review = new Set();
     mockState.eliminationMode = false;
     mockState.seconds = 1920;
     mockState.inBreak = false;
     mockState.finished = false;
+    $("#mock-answer-list").classList.remove("elimination-mode");
+    $("#mock-eliminate-toggle").textContent = "Variantlarni o‘chirish";
   }
 
   function resetEnglishMock() {
@@ -1432,6 +1643,8 @@
         seconds: mockState.seconds,
         inBreak: mockState.inBreak,
         finished: false,
+        review: [...mockState.review],
+        eliminated: mockState.eliminated.map((set) => [...set]),
       },
     });
   }
@@ -1480,6 +1693,7 @@
         event.stopPropagation();
         const set = mockState.eliminated[globalIdx];
         set.has(optionIdx) ? set.delete(optionIdx) : set.add(optionIdx);
+        saveMockProgress();
         renderMockQuestion();
       });
       button.addEventListener("click", () => {
@@ -1593,6 +1807,7 @@
       domainStats,
       missedTopics,
       wrongIndices: wrongQuestions.map((q) => q.idx),
+      answers: [...mockState.answers],
       completedAt: new Date().toISOString(),
     };
 
@@ -1623,13 +1838,13 @@
     const needleProgress = (scaledScore - 200) / 600;
     $("#mock-result-needle").style.transform = `rotate(${-72 + needleProgress * 144}deg)`;
 
-    renderMockErrorReview(wrongQuestions);
-    renderSkillsMockSummary(resultObj);
+    renderMockErrorReview(wrongQuestions, mockState.answers);
+    renderSkillsResult(readStudyData());
     refreshDashboardAndProgress();
     showToast(`54 savolli English Mock yakunlandi: ${scaledScore}/800`);
   }
 
-  function renderMockErrorReview(wrongQuestions) {
+  function renderMockErrorReview(wrongQuestions, answers = mockState.answers) {
     const review = $("#mock-error-review");
     review.replaceChildren();
     if (!wrongQuestions.length) {
@@ -1648,7 +1863,7 @@
       const title = document.createElement("h3");
       title.textContent = `${q.idx + 1}-savol: ${q.text}`;
       const copy = document.createElement("p");
-      const selected = mockState.answers[q.idx];
+      const selected = Array.isArray(answers) && Number.isInteger(answers[q.idx]) ? answers[q.idx] : null;
       copy.textContent = selected === null
         ? `Javob berilmadi. To‘g‘ri: ${q.options[q.answer]}. ${q.explanation}`
         : `Siz: ${q.options[selected]}. To‘g‘ri: ${q.options[q.answer]}. ${q.explanation}`;
@@ -1683,16 +1898,21 @@
     box.hidden = false;
     box.textContent = window.CompuAI.hasApiKey() ? "AI xatolarni tahlil qilmoqda…" : "Xatolar tahlili tayyorlanmoqda…";
 
-    const wrongQuestions = (res.wrongIndices || []).map((idx) => {
-      const q = englishMockQuestions[idx];
-      const userAns = mockState.answers[idx];
-      return {
-        domain: q.domain,
-        text: q.text,
-        userChoice: userAns === null ? "Belgilanmagan" : q.options[userAns],
-        correctChoice: q.options[q.answer],
-      };
-    });
+    const savedAnswers = Array.isArray(res.answers) && res.answers.length === englishMockQuestions.length
+      ? res.answers
+      : mockState.answers;
+    const wrongQuestions = (res.wrongIndices || [])
+      .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < englishMockQuestions.length)
+      .map((idx) => {
+        const q = englishMockQuestions[idx];
+        const userAns = Number.isInteger(savedAnswers[idx]) ? savedAnswers[idx] : null;
+        return {
+          domain: q.domain,
+          text: q.text,
+          userChoice: userAns === null ? "Belgilanmagan" : q.options[userAns],
+          correctChoice: q.options[q.answer],
+        };
+      });
 
     const out = await window.CompuAI.analyzeMistakes({
       section: "english",
@@ -1708,10 +1928,57 @@
     box.append(h, p);
   }
 
+  function showSavedMockResults() {
+    const data = readStudyData();
+    const res = data.englishMockResult;
+    if (!res) {
+      showToast("Saqlangan mock natijasi topilmadi");
+      return;
+    }
+    window.clearInterval(mockState.timer);
+    mockState.timer = null;
+    mockState.finished = true;
+    mockState.inBreak = false;
+    const answers = Array.isArray(res.answers) && res.answers.length === englishMockQuestions.length
+      ? res.answers.slice()
+      : Array(englishMockQuestions.length).fill(null);
+    mockState.answers = answers;
+    mockState.module = 2;
+    mockState.index = 26;
+
+    navigate("english-mock");
+    $("#mock-question-stage").hidden = true;
+    $("#mock-question-nav").hidden = true;
+    $("#mock-module-break").hidden = true;
+    $("#mock-results").hidden = false;
+    $("#mock-ai-analysis").hidden = true;
+
+    countTo($("#mock-result-score"), res.score);
+    $("#mock-raw-summary").textContent = `${res.rawCorrect} / ${res.total || 54} to‘g‘ri javob`;
+
+    const domainKeys = ["craft", "info", "conventions", "expression"];
+    domainKeys.forEach((key) => {
+      const pct = Math.max(0, Math.min(100, Number(res.domainStats?.[key]) || 0));
+      $(`#mock-bar-label-${key}`).textContent = `${pct}%`;
+      const bar = $(`[data-mock-bar="${key}"]`);
+      if (bar) bar.style.width = "0%";
+      window.setTimeout(() => {
+        const targetBar = $(`[data-mock-bar="${key}"]`);
+        if (targetBar) targetBar.style.width = `${pct}%`;
+      }, 120);
+    });
+
+    const needleProgress = (Number(res.score) - 200) / 600;
+    $("#mock-result-needle").style.transform = `rotate(${-72 + needleProgress * 144}deg)`;
+    const wrongQuestions = (Array.isArray(res.wrongIndices) ? res.wrongIndices : [])
+      .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < englishMockQuestions.length)
+      .map((idx) => ({ ...englishMockQuestions[idx], idx }));
+    renderMockErrorReview(wrongQuestions, answers);
+  }
+
   // ==================== MATH DIAGNOSTIC (16 QUESTIONS) ====================
   function initMath() {
     renderMathQuestion();
-    startMathTimer();
     $("#timer-toggle").addEventListener("click", (event) => {
       event.currentTarget.classList.toggle("hidden-time");
     });
@@ -1843,15 +2110,22 @@
     }
   }
 
+  function updateMathTimerLabel() {
+    const minutes = Math.floor(mathState.seconds / 60);
+    const seconds = String(mathState.seconds % 60).padStart(2, "0");
+    $("#timer-value").textContent = `${minutes}:${seconds}`;
+  }
+
   function startMathTimer() {
+    if (mathState.finished || mathState.seconds <= 0 || currentView !== "math") return;
     window.clearInterval(mathState.timer);
+    updateMathTimerLabel();
     mathState.timer = window.setInterval(() => {
       mathState.seconds = Math.max(0, mathState.seconds - 1);
-      const minutes = Math.floor(mathState.seconds / 60);
-      const seconds = String(mathState.seconds % 60).padStart(2, "0");
-      $("#timer-value").textContent = `${minutes}:${seconds}`;
+      updateMathTimerLabel();
       if (mathState.seconds === 0) {
         window.clearInterval(mathState.timer);
+        mathState.timer = null;
         finishMath();
       }
     }, 1000);
@@ -1859,9 +2133,12 @@
 
   function finishMath() {
     window.clearInterval(mathState.timer);
+    mathState.timer = null;
+    mathState.finished = true;
     const correct = mathQuestions.filter((question, index) => mathState.answers[index] === question.answer).length;
-    const low = Math.min(780, 260 + Math.round((correct / mathQuestions.length) * 50) * 10);
+    const low = Math.min(800, Math.max(200, 200 + Math.round((correct / mathQuestions.length) * 60) * 10));
     const high = Math.min(800, low + 20);
+    const estimatedScore = Math.min(800, Math.round(((low + high) / 2) / 10) * 10);
     $("#question-stage").hidden = true;
     $("#question-nav").hidden = true;
     $("#math-results").hidden = false;
@@ -1887,15 +2164,16 @@
       .map((q, idx) => (mathState.answers[idx] !== q.answer ? idx : -1))
       .filter((idx) => idx !== -1);
 
-    const needleProgress = (high - 200) / 600;
+    const needleProgress = (estimatedScore - 200) / 600;
     $("#result-needle").style.transform = `rotate(${-72 + needleProgress * 144}deg)`;
     renderErrorReview();
     showToast("Math diagnostika yakunlandi");
 
     const updated = saveStudyData({
-      mathScore: high,
+      mathScore: estimatedScore,
       mathDomainStats,
       mathWrongIndices: wrongIndices,
+      mathAnswers: [...mathState.answers],
     });
     const history = pushScoreSnapshot(updated);
     saveStudyData({ scoreHistory: history });
@@ -1910,16 +2188,21 @@
     box.hidden = false;
     box.textContent = window.CompuAI.hasApiKey() ? "AI xatolarni tahlil qilmoqda…" : "Xatolar tahlili tayyorlanmoqda…";
 
-    const wrongQuestions = (data.mathWrongIndices || []).map((idx) => {
-      const q = mathQuestions[idx];
-      const userAns = mathState.answers[idx];
-      return {
-        domain: q.domain,
-        text: q.text,
-        userChoice: userAns === null ? "Belgilanmagan" : q.options[userAns],
-        correctChoice: q.options[q.answer],
-      };
-    });
+    const savedAnswers = Array.isArray(data.mathAnswers) && data.mathAnswers.length === mathQuestions.length
+      ? data.mathAnswers
+      : mathState.answers;
+    const wrongQuestions = (data.mathWrongIndices || [])
+      .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < mathQuestions.length)
+      .map((idx) => {
+        const q = mathQuestions[idx];
+        const userAns = Number.isInteger(savedAnswers[idx]) ? savedAnswers[idx] : null;
+        return {
+          domain: q.domain,
+          text: q.text,
+          userChoice: userAns === null ? "Belgilanmagan" : q.options[userAns],
+          correctChoice: q.options[q.answer],
+        };
+      });
 
     const out = await window.CompuAI.analyzeMistakes({
       section: "math",
@@ -1955,7 +2238,11 @@
     mathState.answers.fill(null);
     mathState.eliminated = mathQuestions.map(() => new Set());
     mathState.review.clear();
+    mathState.eliminationMode = false;
     mathState.seconds = 1200;
+    mathState.finished = false;
+    $("#answer-list").classList.remove("elimination-mode");
+    $("#eliminate-toggle").textContent = "Variantlarni o‘chirish";
     $("#timer-value").textContent = "20:00";
     $("#question-stage").hidden = false;
     $("#question-nav").hidden = false;
@@ -2080,6 +2367,41 @@
     result.append(eyebrow, title, copy, focus, goBtn);
   }
 
+  function renderSkillsEmpty() {
+    const result = $("#ielts-result");
+    result.replaceChildren();
+    const svgNs = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNs, "svg");
+    svg.setAttribute("class", "empty-illustration");
+    svg.setAttribute("viewBox", "0 0 180 120");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(svgNs, "path");
+    path.setAttribute("d", "M25 95c25-42 47-64 70-66 20-2 34 15 60 58");
+    const circle = document.createElementNS(svgNs, "circle");
+    circle.setAttribute("cx", "95");
+    circle.setAttribute("cy", "29");
+    circle.setAttribute("r", "9");
+    const pathTwo = document.createElementNS(svgNs, "path");
+    pathTwo.setAttribute("d", "M25 95h130M54 72l14 8 18-26");
+    svg.append(path, circle, pathTwo);
+    const title = document.createElement("h3");
+    title.textContent = "Shaxsiy reja tayyor emas";
+    const copy = document.createElement("p");
+    copy.textContent = "IELTS balingizni kiriting yoki 54 savolli Mock Test yeching — natija Roadmap bilan sinxronlanadi.";
+    result.append(svg, title, copy);
+  }
+
+  function renderSkillsResult(data) {
+    const kind = getEnglishResultKind(data);
+    if (kind === "mock") {
+      renderSkillsMockSummary(data.englishMockResult);
+    } else if (kind === "ielts") {
+      renderIeltsResult(data.ieltsScore);
+    } else {
+      renderSkillsEmpty();
+    }
+  }
+
   function renderSkillsMockSummary(mockResult) {
     if (!mockResult) return;
     const result = $("#ielts-result");
@@ -2150,6 +2472,8 @@
     $("#quiz-next-btn").addEventListener("click", () => {
       quizState.index += 1;
       quizState.answered = false;
+      quizState.selected = null;
+      saveQuizState();
       renderDailyQuiz();
     });
 
@@ -2157,12 +2481,38 @@
       quizState.index = 0;
       quizState.score = 0;
       quizState.answered = false;
+      quizState.selected = null;
+      saveQuizState();
       renderDailyQuiz();
     });
 
+    syncQuizStateFromStore();
     renderMistakes();
     renderDailyQuiz();
     renderVocabulary();
+  }
+
+  function syncQuizStateFromStore() {
+    const quiz = readStudyData().quiz;
+    quizState.date = quiz.date;
+    quizState.order = quiz.order;
+    quizState.index = quiz.index;
+    quizState.score = quiz.score;
+    quizState.answered = quiz.answered;
+    quizState.selected = quiz.selected;
+  }
+
+  function saveQuizState() {
+    saveStudyData({
+      quiz: {
+        date: quizState.date,
+        order: quizState.order,
+        index: quizState.index,
+        score: quizState.score,
+        answered: quizState.answered,
+        selected: quizState.selected,
+      },
+    });
   }
 
   function addMistakeEntry({ tag, title, note, section }) {
@@ -2222,7 +2572,11 @@
   }
 
   function renderDailyQuiz() {
-    const q = dailyQuizQuestions[quizState.index];
+    if (quizState.date !== todayIso() || !Array.isArray(quizState.order) || !quizState.order.length) {
+      syncQuizStateFromStore();
+      saveQuizState();
+    }
+    const q = dailyQuizQuestions[quizState.order[quizState.index]];
     const optionsBox = $("#quiz-options");
     const feedback = $("#quiz-feedback");
     const nextBtn = $("#quiz-next-btn");
@@ -2241,15 +2595,20 @@
     }
 
     $("#quiz-counter").textContent = `Savol ${quizState.index + 1} / ${dailyQuizQuestions.length}`;
-    $("#quiz-score-badge").textContent = `Natija: ${quizState.score} / ${quizState.index}`;
+    const answeredCount = quizState.index + (quizState.answered ? 1 : 0);
+    $("#quiz-score-badge").textContent = `Natija: ${quizState.score} / ${answeredCount}`;
     $("#quiz-question-text").textContent = q.text;
     feedback.textContent = "";
-    nextBtn.hidden = true;
+    nextBtn.hidden = !quizState.answered;
     restartBtn.hidden = true;
 
     q.options.forEach((opt, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
+      if (quizState.answered) {
+        if (idx === q.answer) btn.classList.add("correct");
+        if (idx === quizState.selected && idx !== q.answer) btn.classList.add("wrong");
+      }
       const letter = document.createTextNode(`${String.fromCharCode(65 + idx)} `);
       const span = document.createElement("span");
       span.textContent = opt;
@@ -2257,19 +2616,21 @@
       btn.addEventListener("click", () => {
         if (quizState.answered) return;
         quizState.answered = true;
+        quizState.selected = idx;
         const isCorrect = idx === q.answer;
         if (isCorrect) quizState.score += 1;
-        btn.classList.add(isCorrect ? "correct" : "wrong");
-        if (!isCorrect && optionsBox.children[q.answer]) {
-          optionsBox.children[q.answer].classList.add("correct");
-        }
-        feedback.textContent = `${isCorrect ? "To‘g‘ri!" : "Noto‘g‘ri."} ${q.explanation}`;
-        $("#quiz-score-badge").textContent = `Natija: ${quizState.score} / ${quizState.index + 1}`;
-        nextBtn.hidden = false;
-        nextBtn.textContent = quizState.index === dailyQuizQuestions.length - 1 ? "Natijani ko‘rish" : "Keyingi savol";
+        saveQuizState();
+        renderDailyQuiz();
       });
       optionsBox.append(btn);
     });
+
+    if (quizState.answered) {
+      const isCorrect = quizState.selected === q.answer;
+      feedback.textContent = `${isCorrect ? "To‘g‘ri!" : "Noto‘g‘ri."} ${q.explanation}`;
+      nextBtn.hidden = false;
+      nextBtn.textContent = quizState.index === dailyQuizQuestions.length - 1 ? "Natijani ko‘rish" : "Keyingi savol";
+    }
   }
 
   function getAllVocabWords() {
@@ -2412,6 +2773,9 @@
     document.documentElement.dataset.reducedTransparency = String(savedTransparency);
 
     $("#logout-button").addEventListener("click", () => {
+      if (currentView !== "dashboard") navigate("dashboard");
+      pauseMockTimer();
+      pauseMathTimer();
       window.CompuAuth.logOut();
       currentUser = null;
       $("#app-shell").hidden = true;
@@ -2450,8 +2814,17 @@
       try {
         const parsed = JSON.parse(await file.text());
         const validated = validateImport(parsed);
-        const merged = { ...defaultStudyState(), ...validated.study };
+        const base = defaultStudyState();
+        const merged = {
+          ...base,
+          ...validated.study,
+          roadmaps: { ...base.roadmaps, ...(validated.study.roadmaps || {}) },
+          vocab: { ...base.vocab, ...(validated.study.vocab || {}) },
+          quiz: { ...base.quiz, ...(validated.study.quiz || {}) },
+        };
         localStorage.setItem(STUDY_STORAGE_KEY, JSON.stringify(merged));
+        syncQuizStateFromStore();
+        renderDailyQuiz();
         restoreStudyData();
         renderRoadmapView();
         renderMistakes();
@@ -2464,16 +2837,189 @@
     });
   }
 
-  function validateImport(value) {
-    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid");
-    assertKnownKeys(value, ["version", "profile", "study"]);
-    if (value.version !== 1 && value.version !== 2) throw new Error("invalid");
-    if (!value.profile || typeof value.profile !== "object" || Array.isArray(value.profile)) throw new Error("invalid");
-    assertKnownKeys(value.profile, ["name", "email"]);
-    if (typeof value.profile.name !== "string" || value.profile.name.length > 60) throw new Error("invalid");
-    if (typeof value.profile.email !== "string" || value.profile.email.length > 120) throw new Error("invalid");
-    if (!value.study || typeof value.study !== "object" || Array.isArray(value.study)) throw new Error("invalid");
+  function invalidImport() {
+    throw new Error("invalid");
+  }
 
+  function readImportString(value, max, min = 0) {
+    if (typeof value !== "string" || value.length < min || value.length > max) invalidImport();
+    return value;
+  }
+
+  function readImportNumber(value, min, max) {
+    if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) invalidImport();
+    return value;
+  }
+
+  function readImportInteger(value, min, max) {
+    if (!Number.isInteger(value) || value < min || value > max) invalidImport();
+    return value;
+  }
+
+  function readImportBoolean(value) {
+    if (typeof value !== "boolean") invalidImport();
+    return value;
+  }
+
+  function readImportDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) invalidImport();
+    const date = new Date(`${value}T00:00:00`);
+    if (Number.isNaN(date.getTime())) invalidImport();
+    const [year, month, day] = value.split("-").map(Number);
+    if (date.getFullYear() !== year || date.getMonth() + 1 !== month || date.getDate() !== day) invalidImport();
+    return value;
+  }
+
+  function validateImportedDomainStats(stats, keys) {
+    if (!isPlainObject(stats)) invalidImport();
+    assertRequiredKeys(stats, keys);
+    const normalized = {};
+    keys.forEach((key) => {
+      normalized[key] = readImportNumber(stats[key], 0, 100);
+    });
+    return normalized;
+  }
+
+  function validateImportedPlan(plan) {
+    if (plan === null) return null;
+    if (!isPlainObject(plan)) invalidImport();
+    assertKnownKeys(plan, [
+      "section",
+      "source",
+      "sourceLabel",
+      "currentScore",
+      "targetScore",
+      "generatedBy",
+      "createdAt",
+      "title",
+      "summary",
+      "focusAreas",
+      "weeks",
+    ]);
+    if (plan.section !== "english" && plan.section !== "math") invalidImport();
+    if (!Array.isArray(plan.weeks) || plan.weeks.length !== 8) invalidImport();
+    const weeks = plan.weeks.map((week, index) => {
+      if (!isPlainObject(week)) invalidImport();
+      assertRequiredKeys(week, ["week", "title", "goal", "hours", "focus", "tasks"]);
+      if (!Array.isArray(week.tasks) || week.tasks.length < 1 || week.tasks.length > 4) invalidImport();
+      return {
+        week: readImportInteger(week.week, 1, 8),
+        title: readImportString(week.title, 70),
+        goal: readImportString(week.goal, 180),
+        hours: readImportNumber(week.hours, 1, 24),
+        focus: readImportString(week.focus, 40),
+        tasks: week.tasks.map((task) => {
+          if (!isPlainObject(task)) invalidImport();
+          assertRequiredKeys(task, ["text", "done"]);
+          return {
+            text: readImportString(task.text, 120, 1),
+            done: readImportBoolean(task.done),
+          };
+        }),
+      };
+    });
+    const focusAreas = plan.focusAreas === undefined ? [] : plan.focusAreas;
+    if (!Array.isArray(focusAreas) || focusAreas.length > 8) invalidImport();
+    return {
+      section: plan.section,
+      source: plan.source === undefined ? "" : readImportString(plan.source, 30),
+      sourceLabel: plan.sourceLabel === undefined ? "Diagnostika" : readImportString(plan.sourceLabel, 60),
+      currentScore: plan.currentScore === undefined ? 0 : readImportNumber(plan.currentScore, 0, 800),
+      targetScore: plan.targetScore === undefined ? 0 : readImportNumber(plan.targetScore, 0, 800),
+      generatedBy: plan.generatedBy === undefined ? "local" : readImportString(plan.generatedBy, 30),
+      createdAt: plan.createdAt === undefined ? "" : readImportString(plan.createdAt, 40),
+      title: plan.title === undefined ? "Shaxsiy 8 haftalik reja" : readImportString(plan.title, 80),
+      summary: plan.summary === undefined ? "" : readImportString(plan.summary, 420),
+      focusAreas: focusAreas.map((area) => readImportString(area, 48)),
+      weeks,
+    };
+  }
+
+  function validateImportedMockResult(value) {
+    if (!isPlainObject(value)) invalidImport();
+    assertKnownKeys(value, [
+      "score",
+      "rawCorrect",
+      "total",
+      "domainStats",
+      "missedTopics",
+      "wrongIndices",
+      "completedAt",
+      "answers",
+    ]);
+    if (!Array.isArray(value.missedTopics) || value.missedTopics.length > 8) invalidImport();
+    if (!Array.isArray(value.wrongIndices) || value.wrongIndices.length > englishMockQuestions.length) invalidImport();
+    const result = {
+      score: readImportNumber(value.score, 200, 800),
+      rawCorrect: readImportInteger(value.rawCorrect, 0, englishMockQuestions.length),
+      total: value.total === undefined ? englishMockQuestions.length : readImportInteger(value.total, 1, englishMockQuestions.length),
+      domainStats: validateImportedDomainStats(value.domainStats, ["craft", "info", "conventions", "expression"]),
+      missedTopics: value.missedTopics.map((topic) => readImportString(topic, 60)),
+      wrongIndices: value.wrongIndices.map((idx) => readImportInteger(idx, 0, englishMockQuestions.length - 1)),
+      completedAt: value.completedAt === undefined ? "" : readImportString(value.completedAt, 40),
+    };
+    if (value.answers !== undefined) {
+      if (!Array.isArray(value.answers) || value.answers.length !== englishMockQuestions.length) invalidImport();
+      result.answers = value.answers.map((answer) => (answer === null ? null : readImportInteger(answer, 0, 3)));
+    }
+    return result;
+  }
+
+  function validateImportedMockProgress(value) {
+    if (!isPlainObject(value)) invalidImport();
+    assertKnownKeys(value, [
+      "module",
+      "index",
+      "answers",
+      "seconds",
+      "inBreak",
+      "finished",
+      "review",
+      "eliminated",
+    ]);
+    if (value.module !== 1 && value.module !== 2) invalidImport();
+    if (!Array.isArray(value.answers) || value.answers.length !== englishMockQuestions.length) invalidImport();
+    const progress = {
+      module: value.module,
+      index: readImportInteger(value.index, 0, 26),
+      answers: value.answers.map((answer) => (answer === null ? null : readImportInteger(answer, 0, 3))),
+      seconds: readImportNumber(value.seconds, 0, 1920),
+      inBreak: readImportBoolean(value.inBreak),
+      finished: readImportBoolean(value.finished),
+    };
+    if (value.review !== undefined) {
+      if (!Array.isArray(value.review) || value.review.length > englishMockQuestions.length) invalidImport();
+      progress.review = value.review.map((idx) => readImportInteger(idx, 0, englishMockQuestions.length - 1));
+    }
+    if (value.eliminated !== undefined) {
+      if (!Array.isArray(value.eliminated) || value.eliminated.length !== englishMockQuestions.length) invalidImport();
+      progress.eliminated = value.eliminated.map((options) => {
+        if (!Array.isArray(options) || options.length > 4) invalidImport();
+        return options.map((option) => readImportInteger(option, 0, 3));
+      });
+    }
+    return progress;
+  }
+
+  function validateImportedQuiz(value) {
+    if (!isPlainObject(value)) invalidImport();
+    assertRequiredKeys(value, ["date", "order", "index", "score", "answered", "selected"]);
+    const length = dailyQuizQuestions.length;
+    if (!Array.isArray(value.order) || value.order.length !== length) invalidImport();
+    const order = value.order.map((idx) => readImportInteger(idx, 0, length - 1));
+    if (new Set(order).size !== length) invalidImport();
+    return {
+      date: readImportDate(value.date),
+      order,
+      index: readImportInteger(value.index, 0, length),
+      score: readImportInteger(value.score, 0, length),
+      answered: readImportBoolean(value.answered),
+      selected: value.selected === null ? null : readImportInteger(value.selected, 0, 3),
+    };
+  }
+
+  function validateImportedStudy(study) {
+    if (!isPlainObject(study)) invalidImport();
     const allowedStudyKeys = [
       "tasks",
       "ieltsScore",
@@ -2484,6 +3030,7 @@
       "mathTarget",
       "mathDomainStats",
       "mathWrongIndices",
+      "mathAnswers",
       "roadmapSection",
       "englishPath",
       "roadmaps",
@@ -2492,23 +3039,136 @@
       "scoreHistory",
       "mistakes",
       "vocab",
+      "quiz",
       "activeDays",
     ];
-    assertKnownKeys(value.study, allowedStudyKeys);
+    assertKnownKeys(study, allowedStudyKeys);
+    const normalized = {};
 
-    if (value.study.tasks !== undefined && (!Array.isArray(value.study.tasks) || value.study.tasks.length > 20 ||
-      value.study.tasks.some((item) => typeof item !== "boolean"))) {
-      throw new Error("invalid");
+    if (study.tasks !== undefined) {
+      if (!Array.isArray(study.tasks) || study.tasks.length > 20 ||
+        study.tasks.some((item) => typeof item !== "boolean")) invalidImport();
+      normalized.tasks = study.tasks.slice();
     }
-    if (value.study.ieltsScore !== undefined && value.study.ieltsScore !== null &&
-      (typeof value.study.ieltsScore !== "number" || value.study.ieltsScore < 0 || value.study.ieltsScore > 9)) {
-      throw new Error("invalid");
+    if (study.ieltsScore !== undefined) {
+      normalized.ieltsScore = study.ieltsScore === null ? null : readImportNumber(study.ieltsScore, 0, 9);
     }
-    if (value.study.mathScore !== undefined && value.study.mathScore !== null &&
-      (typeof value.study.mathScore !== "number" || value.study.mathScore < 200 || value.study.mathScore > 800)) {
-      throw new Error("invalid");
+    if (study.englishTarget !== undefined) normalized.englishTarget = readImportNumber(study.englishTarget, 500, 800);
+    if (study.englishMockResult !== undefined) {
+      normalized.englishMockResult = study.englishMockResult === null ? null : validateImportedMockResult(study.englishMockResult);
     }
-    return value;
+    if (study.englishMockProgress !== undefined) {
+      normalized.englishMockProgress = study.englishMockProgress === null ? null : validateImportedMockProgress(study.englishMockProgress);
+    }
+    if (study.mathScore !== undefined) {
+      normalized.mathScore = study.mathScore === null ? null : readImportNumber(study.mathScore, 200, 800);
+    }
+    if (study.mathTarget !== undefined) normalized.mathTarget = readImportNumber(study.mathTarget, 500, 800);
+    if (study.mathDomainStats !== undefined) {
+      normalized.mathDomainStats = study.mathDomainStats === null
+        ? null
+        : validateImportedDomainStats(study.mathDomainStats, ["algebra", "advanced", "data", "geometry"]);
+    }
+    if (study.mathWrongIndices !== undefined) {
+      if (!Array.isArray(study.mathWrongIndices) || study.mathWrongIndices.length > mathQuestions.length) invalidImport();
+      normalized.mathWrongIndices = study.mathWrongIndices.map((idx) => readImportInteger(idx, 0, mathQuestions.length - 1));
+    }
+    if (study.mathAnswers !== undefined) {
+      if (!Array.isArray(study.mathAnswers) || study.mathAnswers.length > mathQuestions.length) invalidImport();
+      normalized.mathAnswers = study.mathAnswers.map((answer) => (answer === null ? null : readImportInteger(answer, 0, 3)));
+    }
+    if (study.roadmapSection !== undefined) {
+      if (study.roadmapSection !== "english" && study.roadmapSection !== "math") invalidImport();
+      normalized.roadmapSection = study.roadmapSection;
+    }
+    if (study.englishPath !== undefined) {
+      if (study.englishPath !== "ielts" && study.englishPath !== "mock") invalidImport();
+      normalized.englishPath = study.englishPath;
+    }
+    if (study.roadmaps !== undefined) {
+      if (!isPlainObject(study.roadmaps)) invalidImport();
+      assertRequiredKeys(study.roadmaps, ["english", "math"]);
+      normalized.roadmaps = {
+        english: validateImportedPlan(study.roadmaps.english),
+        math: validateImportedPlan(study.roadmaps.math),
+      };
+    }
+    if (study.examDate !== undefined) normalized.examDate = readImportDate(study.examDate);
+    if (study.examTarget !== undefined) normalized.examTarget = readImportNumber(study.examTarget, 800, 1600);
+    if (study.scoreHistory !== undefined) {
+      if (!Array.isArray(study.scoreHistory) || study.scoreHistory.length > 12) invalidImport();
+      normalized.scoreHistory = study.scoreHistory.map((item) => {
+        if (!isPlainObject(item)) invalidImport();
+        assertRequiredKeys(item, ["label", "total", "rw", "math"]);
+        return {
+          label: readImportString(item.label, 40),
+          total: readImportNumber(item.total, 0, 1600),
+          rw: readImportNumber(item.rw, 0, 800),
+          math: readImportNumber(item.math, 0, 800),
+        };
+      });
+    }
+    if (study.mistakes !== undefined) {
+      if (!Array.isArray(study.mistakes) || study.mistakes.length > 60) invalidImport();
+      normalized.mistakes = study.mistakes.map((item) => {
+        if (!isPlainObject(item)) invalidImport();
+        assertRequiredKeys(item, ["id", "tag", "title", "note", "section", "date"]);
+        return {
+          id: readImportString(item.id, 80),
+          tag: readImportString(item.tag, 32),
+          title: readImportString(item.title, 120, 1),
+          note: readImportString(item.note, 200),
+          section: readImportString(item.section, 16),
+          date: readImportString(item.date, 40),
+        };
+      });
+    }
+    if (study.vocab !== undefined) {
+      if (!isPlainObject(study.vocab)) invalidImport();
+      assertRequiredKeys(study.vocab, ["learnedWords", "customWords"]);
+      if (!Array.isArray(study.vocab.learnedWords) || study.vocab.learnedWords.length > 200) invalidImport();
+      if (!Array.isArray(study.vocab.customWords) || study.vocab.customWords.length > 100) invalidImport();
+      normalized.vocab = {
+        learnedWords: study.vocab.learnedWords.map((word) => readImportString(word, 80)),
+        customWords: study.vocab.customWords.map((item) => {
+          if (!isPlainObject(item)) invalidImport();
+          assertRequiredKeys(item, ["word", "pron", "meaning", "example"]);
+          return {
+            word: readImportString(item.word, 40, 1),
+            pron: readImportString(item.pron, 80),
+            meaning: readImportString(item.meaning, 80),
+            example: readImportString(item.example, 240),
+          };
+        }),
+      };
+    }
+    if (study.quiz !== undefined) normalized.quiz = validateImportedQuiz(study.quiz);
+    if (study.activeDays !== undefined) {
+      if (!Array.isArray(study.activeDays) || study.activeDays.length > 60) invalidImport();
+      normalized.activeDays = study.activeDays.map((day) => readImportDate(day));
+    }
+    return normalized;
+  }
+
+  function assertRequiredKeys(value, keys) {
+    assertKnownKeys(value, keys);
+    if (keys.some((key) => !Object.prototype.hasOwnProperty.call(value, key))) invalidImport();
+  }
+
+  function validateImport(value) {
+    if (!isPlainObject(value)) invalidImport();
+    assertRequiredKeys(value, ["version", "profile", "study"]);
+    if (value.version !== 1 && value.version !== 2) invalidImport();
+    if (!isPlainObject(value.profile)) invalidImport();
+    assertRequiredKeys(value.profile, ["name", "email"]);
+    return {
+      version: value.version,
+      profile: {
+        name: readImportString(value.profile.name, 60),
+        email: readImportString(value.profile.email, 120),
+      },
+      study: validateImportedStudy(value.study),
+    };
   }
 
   function assertKnownKeys(value, keys) {
@@ -2523,10 +3183,8 @@
     if (typeof data.ieltsScore === "number") {
       $("#ielts-score").value = String(data.ieltsScore);
       $("#roadmap-ielts-score").value = String(data.ieltsScore);
-      renderIeltsResult(data.ieltsScore);
-    } else if (data.englishMockResult) {
-      renderSkillsMockSummary(data.englishMockResult);
     }
+    renderSkillsResult(data);
     renderRoadmapView();
     refreshDashboardAndProgress();
   }
