@@ -1,0 +1,2588 @@
+(function () {
+  "use strict";
+
+  const STUDY_STORAGE_KEY = "compusat_study";
+
+  const viewMeta = {
+    dashboard: ["Bugungi fokus", "Dashboard"],
+    roadmap: ["8 haftalik AI safar", "Roadmap"],
+    math: ["Bluebook uslubida", "Math test"],
+    "english-mock": ["54 savolli R&W sinovi", "English Mock"],
+    skills: ["IELTS & SAT R&W", "Ko‘nikmalar"],
+    mistakes: ["Xatolardan o‘rganish", "Xatolar daftari"],
+    quiz: ["5 daqiqalik mashq", "Kunlik quiz"],
+    vocabulary: ["So‘z boyligi", "Lug‘at"],
+    progress: ["Oxirgi 30 kun", "Progress"],
+    profile: ["Hisob, AI va maqsadlar", "Profil"],
+  };
+
+  const MAP_NODE_COORDS = [
+    { week: 1, x: 75, y: 430 },
+    { week: 2, x: 218, y: 368 },
+    { week: 3, x: 275, y: 252 },
+    { week: 4, x: 461, y: 270 },
+    { week: 5, x: 628, y: 238 },
+    { week: 6, x: 720, y: 144 },
+    { week: 7, x: 848, y: 96 },
+    { week: 8, x: 970, y: 110 },
+  ];
+
+  const mathQuestions = window.CompuQuestions.mathDiagnostic;
+  const englishMockQuestions = window.CompuQuestions.englishMock;
+  const dailyQuizQuestions = window.CompuQuestions.dailyQuizzes;
+  const defaultVocabList = window.CompuQuestions.defaultVocab;
+
+  const mathState = {
+    index: 0,
+    answers: Array(mathQuestions.length).fill(null),
+    eliminated: mathQuestions.map(() => new Set()),
+    review: new Set(),
+    eliminationMode: false,
+    seconds: 1200,
+    timer: null,
+  };
+
+  const mockState = {
+    module: 1,
+    index: 0, // 0..26 inside current module
+    answers: Array(englishMockQuestions.length).fill(null),
+    eliminated: englishMockQuestions.map(() => new Set()),
+    review: new Set(),
+    eliminationMode: false,
+    seconds: 1920,
+    timer: null,
+    inBreak: false,
+    finished: false,
+  };
+
+  const quizState = {
+    index: 0,
+    score: 0,
+    answered: false,
+  };
+
+  let activeVocabIndex = 0;
+  let activeModalWeek = null;
+  let currentUser = null;
+  let currentView = "dashboard";
+  let toastTimer = null;
+  let pointerFrame = 0;
+  let lastPointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+  document.addEventListener("DOMContentLoaded", init);
+
+  function init() {
+    detectCapabilities();
+    initTheme();
+    initPointerEffects();
+    initAuth();
+    initNavigation();
+    initCommandPalette();
+    initDialogs();
+    recordActiveDay();
+    initDashboard();
+    initRoadmap();
+    initEnglishMock();
+    initMath();
+    initSkills();
+    initStudyTools();
+    initAiSettings();
+    initDataControls();
+    restoreStudyData();
+    updateDate();
+
+    currentUser = window.CompuAuth.currentUser();
+    if (currentUser) enterApp(currentUser, false);
+  }
+
+  function todayIso() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function defaultExamDateIso() {
+    const d = new Date();
+    d.setDate(d.getDate() + 45);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function defaultMistakes() {
+    return [
+      {
+        id: "m-1",
+        tag: "Transitions",
+        title: "“However” va “therefore” vazifasi",
+        note: "Qarama-qarshilik o‘rniga natija bog‘lovchisini tanlaganman.",
+        section: "R&W",
+        date: "Namuna",
+      },
+      {
+        id: "m-2",
+        tag: "Linear equations",
+        title: "Manfiy ishorani yo‘qotish",
+        note: "Tenglamaning ikki tomonini −2 ga bo‘lishda ishorani tekshirish kerak.",
+        section: "Math",
+        date: "Namuna",
+      },
+    ];
+  }
+
+  function defaultStudyState() {
+    return {
+      tasks: [false, false, false],
+      ieltsScore: null,
+      englishTarget: 720,
+      englishMockResult: null,
+      englishMockProgress: null,
+      mathScore: null,
+      mathTarget: 760,
+      mathDomainStats: null,
+      mathWrongIndices: [],
+      roadmapSection: "english",
+      englishPath: "ielts",
+      roadmaps: {
+        english: null,
+        math: null,
+      },
+      examDate: defaultExamDateIso(),
+      examTarget: 1450,
+      scoreHistory: [],
+      mistakes: defaultMistakes(),
+      vocab: {
+        learnedWords: [],
+        customWords: [],
+      },
+      activeDays: [todayIso()],
+    };
+  }
+
+  function readStudyData() {
+    const base = defaultStudyState();
+    try {
+      const raw = JSON.parse(localStorage.getItem(STUDY_STORAGE_KEY) || "{}");
+      return {
+        ...base,
+        tasks: Array.isArray(raw.tasks) ? raw.tasks.slice(0, 20).map(Boolean) : base.tasks,
+        ieltsScore: typeof raw.ieltsScore === "number" ? raw.ieltsScore : null,
+        englishTarget: typeof raw.englishTarget === "number" ? raw.englishTarget : base.englishTarget,
+        englishMockResult: raw.englishMockResult && typeof raw.englishMockResult === "object" ? raw.englishMockResult : null,
+        englishMockProgress: raw.englishMockProgress && typeof raw.englishMockProgress === "object" ? raw.englishMockProgress : null,
+        mathScore: typeof raw.mathScore === "number" ? raw.mathScore : null,
+        mathTarget: typeof raw.mathTarget === "number" ? raw.mathTarget : base.mathTarget,
+        mathDomainStats: raw.mathDomainStats && typeof raw.mathDomainStats === "object" ? raw.mathDomainStats : null,
+        mathWrongIndices: Array.isArray(raw.mathWrongIndices) ? raw.mathWrongIndices : [],
+        roadmapSection: raw.roadmapSection === "math" ? "math" : "english",
+        englishPath: raw.englishPath === "mock" ? "mock" : "ielts",
+        roadmaps: {
+          english: raw.roadmaps?.english && Array.isArray(raw.roadmaps.english.weeks) ? raw.roadmaps.english : null,
+          math: raw.roadmaps?.math && Array.isArray(raw.roadmaps.math.weeks) ? raw.roadmaps.math : null,
+        },
+        examDate: typeof raw.examDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.examDate) ? raw.examDate : base.examDate,
+        examTarget: typeof raw.examTarget === "number" ? raw.examTarget : base.examTarget,
+        scoreHistory: Array.isArray(raw.scoreHistory) ? raw.scoreHistory.slice(-12) : [],
+        mistakes: Array.isArray(raw.mistakes) ? raw.mistakes.slice(0, 60) : base.mistakes,
+        vocab: {
+          learnedWords: Array.isArray(raw.vocab?.learnedWords) ? raw.vocab.learnedWords.slice(0, 200) : [],
+          customWords: Array.isArray(raw.vocab?.customWords) ? raw.vocab.customWords.slice(0, 100) : [],
+        },
+        activeDays: Array.isArray(raw.activeDays) && raw.activeDays.length ? raw.activeDays.slice(-60) : base.activeDays,
+      };
+    } catch {
+      return base;
+    }
+  }
+
+  function saveStudyData(patch = {}) {
+    const current = readStudyData();
+    const next = { ...current, ...patch };
+    localStorage.setItem(STUDY_STORAGE_KEY, JSON.stringify(next));
+    return next;
+  }
+
+  function recordActiveDay() {
+    const data = readStudyData();
+    const today = todayIso();
+    if (!data.activeDays.includes(today)) {
+      saveStudyData({ activeDays: [...data.activeDays, today].slice(-60) });
+    }
+  }
+
+  function getEstimatedRWScore(data) {
+    if (data.englishMockResult && typeof data.englishMockResult.score === "number") {
+      return data.englishMockResult.score;
+    }
+    if (typeof data.ieltsScore === "number") {
+      return window.CompuAI.ieltsToSatRW(data.ieltsScore);
+    }
+    return null;
+  }
+
+  function pushScoreSnapshot(data) {
+    const rw = getEstimatedRWScore(data) ?? 500;
+    const math = typeof data.mathScore === "number" ? data.mathScore : 500;
+    const total = rw + math;
+    const label = new Intl.DateTimeFormat("uz-UZ", { day: "numeric", month: "short" }).format(new Date());
+    const history = [...(data.scoreHistory || [])];
+    const last = history[history.length - 1];
+    if (last && last.total === total && last.rw === rw && last.math === math) {
+      return history;
+    }
+    history.push({ label, total, rw, math });
+    return history.slice(-10);
+  }
+
+  function detectCapabilities() {
+    const backdrop = CSS.supports("backdrop-filter", "blur(1px)") ||
+      CSS.supports("-webkit-backdrop-filter", "blur(1px)");
+    if (!backdrop) document.documentElement.classList.add("no-backdrop");
+
+    const filterSupport = CSS.supports("backdrop-filter", 'url("#liquid-edge") blur(1px)');
+    if (filterSupport) {
+      $$(".liquid-filter").forEach((element) => element.classList.add("is-supported"));
+    }
+
+    const replacement = $(".boy-replacement img");
+    if (replacement) {
+      replacement.addEventListener("load", () => {
+        if (replacement.naturalWidth > 0) $("#boy-wrap").classList.add("has-replacement");
+      });
+    }
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem("compusat_theme");
+    if (saved === "light" || saved === "dark") {
+      document.documentElement.dataset.theme = saved;
+    }
+    $$(".theme-toggle").forEach((button) => {
+      button.addEventListener("click", () => {
+        const darkBySystem = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const current = document.documentElement.dataset.theme || (darkBySystem ? "dark" : "light");
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem("compusat_theme", next);
+        showToast(next === "dark" ? "Tungi mavzu yoqildi" : "Yorug‘ mavzu yoqildi");
+      });
+    });
+  }
+
+  function initPointerEffects() {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    document.addEventListener("pointermove", (event) => {
+      lastPointer = { x: event.clientX, y: event.clientY };
+      if (pointerFrame) return;
+      pointerFrame = requestAnimationFrame(() => {
+        pointerFrame = 0;
+        const xPercent = `${Math.round((lastPointer.x / window.innerWidth) * 100)}%`;
+        const yPercent = `${Math.round((lastPointer.y / window.innerHeight) * 100)}%`;
+        document.documentElement.style.setProperty("--mx", xPercent);
+        document.documentElement.style.setProperty("--my", yPercent);
+
+        if (!reducedMotion.matches) {
+          const offsetX = (lastPointer.x / window.innerWidth - 0.5) * 20;
+          const offsetY = (lastPointer.y / window.innerHeight - 0.5) * 20;
+          $$(".blob").forEach((blob, index) => {
+            const direction = index % 2 === 0 ? 1 : -1;
+            blob.style.translate = `${offsetX * direction}px ${offsetY * direction}px`;
+          });
+          updateBoyGaze(lastPointer.x, lastPointer.y);
+        }
+      });
+    }, { passive: true });
+
+    document.addEventListener("visibilitychange", () => {
+      $$(".blob").forEach((blob) => {
+        blob.style.animationPlayState = document.hidden ? "paused" : "running";
+      });
+    });
+
+    $$(".tilt").forEach((card) => {
+      card.addEventListener("pointermove", (event) => {
+        if (reducedMotion.matches || window.innerWidth < 821) return;
+        const bounds = card.getBoundingClientRect();
+        const rotateY = ((event.clientX - bounds.left) / bounds.width - 0.5) * 12;
+        const rotateX = -((event.clientY - bounds.top) / bounds.height - 0.5) * 12;
+        card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+      });
+      card.addEventListener("pointerleave", () => {
+        card.style.transform = "";
+      });
+    });
+  }
+
+  function updateBoyGaze(pointerX, pointerY) {
+    const boyWrap = $("#boy-wrap");
+    const auth = $("#auth-screen");
+    if (!boyWrap || auth.hidden || boyWrap.classList.contains("password-focus")) return;
+    const head = $(".boy-head", boyWrap);
+    const eyes = $(".boy-eyes", boyWrap);
+    const bounds = boyWrap.getBoundingClientRect();
+    const x = Math.max(-1, Math.min(1, (pointerX - (bounds.left + bounds.width / 2)) / window.innerWidth));
+    const y = Math.max(-1, Math.min(1, (pointerY - (bounds.top + bounds.height / 3)) / window.innerHeight));
+    head.style.transform = `rotate(${x * 4}deg) translate(${x * 3}px, ${y * 3}px)`;
+    eyes.style.transform = `translate(${x * 4}px, ${y * 2}px)`;
+  }
+
+  function initAuth() {
+    const card = $("#auth-card");
+    const form = $("#auth-form");
+    const boy = $("#boy-wrap");
+    let mode = "login";
+
+    $$("[data-auth-tab]").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        mode = tab.dataset.authTab;
+        const signup = mode === "signup";
+        card.classList.toggle("signup", signup);
+        $$("[data-auth-tab]").forEach((item) => {
+          item.setAttribute("aria-selected", String(item === tab));
+        });
+        $$(".signup-only").forEach((item) => {
+          item.hidden = !signup;
+        });
+        $("#auth-form-title").textContent = signup
+          ? "Shaxsiy profilingizni yarating"
+          : "Davom etish uchun kiring";
+        $("#auth-form-copy").textContent = signup
+          ? "Rejangiz shu qurilmada xavfsiz saqlanadi."
+          : "Rejangiz va natijalaringiz shu qurilmada kutmoqda.";
+        $(".auth-submit").textContent = signup ? "Profil yaratish" : "Kirish";
+        $("#auth-password").autocomplete = signup ? "new-password" : "current-password";
+        clearAuthErrors();
+      });
+    });
+
+    $$(".password-toggle").forEach((button) => {
+      button.addEventListener("click", () => {
+        const input = $("input", button.parentElement);
+        if (!input) return;
+        const showing = input.type === "text";
+        input.type = showing ? "password" : "text";
+        button.setAttribute("aria-label", showing ? "Parolni ko‘rsatish" : "Parolni yashirish");
+        const useEl = $("use", button);
+        if (useEl) useEl.setAttribute("href", showing ? "#i-eye" : "#i-eye-off");
+      });
+    });
+
+    $$("#auth-password, #auth-confirm").forEach((input) => {
+      input.addEventListener("focus", () => {
+        const head = $(".boy-head", boy);
+        const eyes = $(".boy-eyes", boy);
+        head.style.transform = "";
+        eyes.style.transform = "";
+        boy.classList.add("password-focus");
+      });
+      input.addEventListener("blur", () => boy.classList.remove("password-focus"));
+    });
+
+    $("#auth-password").addEventListener("input", (event) => {
+      const value = event.target.value;
+      let strength = 0;
+      if (value.length >= 8) strength += 1;
+      if (/[A-Z]/.test(value) && /[a-z]/.test(value)) strength += 1;
+      if (/\d/.test(value)) strength += 1;
+      if (/[^A-Za-z0-9]/.test(value) && value.length >= 12) strength += 1;
+      $(".strength").dataset.strength = String(strength);
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearAuthErrors();
+      const values = {
+        name: $("#auth-name").value.trim(),
+        email: $("#auth-email").value.trim(),
+        password: $("#auth-password").value,
+        confirm: $("#auth-confirm").value,
+      };
+      if (!validateAuth(values, mode)) return;
+
+      const submit = $(".auth-submit");
+      submit.disabled = true;
+      submit.textContent = mode === "signup" ? "Profil yaratilmoqda…" : "Tekshirilmoqda…";
+      try {
+        const profile = mode === "signup"
+          ? await window.CompuAuth.signUp(values)
+          : await window.CompuAuth.logIn(values);
+        boy.classList.remove("password-focus", "wrong");
+        boy.classList.add("success");
+        $("#auth-status").textContent = "Muvaffaqiyatli. Rejangiz ochilmoqda…";
+        window.setTimeout(() => enterApp(profile, true), 650);
+      } catch (error) {
+        boy.classList.remove("wrong");
+        void boy.offsetWidth;
+        boy.classList.add("wrong");
+        $("#auth-status").textContent = error instanceof Error ? error.message : "Kirishda xato yuz berdi.";
+      } finally {
+        submit.disabled = false;
+        submit.textContent = mode === "signup" ? "Profil yaratish" : "Kirish";
+      }
+    });
+
+    $("#guest-button").addEventListener("click", () => {
+      const profile = window.CompuAuth.continueAsGuest();
+      boy.classList.add("success");
+      window.setTimeout(() => enterApp(profile, true), 450);
+    });
+  }
+
+  function validateAuth(values, mode) {
+    let valid = true;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (mode === "signup" && values.name.length < 2) {
+      setFieldError("name-error", "Ism kamida 2 ta belgidan iborat bo‘lsin.");
+      valid = false;
+    }
+    if (!emailPattern.test(values.email) || values.email.length > 120) {
+      setFieldError("email-error", "To‘g‘ri email manzilini kiriting.");
+      valid = false;
+    }
+    if (values.password.length < 8 || values.password.length > 128) {
+      setFieldError("password-error", "Parol 8–128 ta belgidan iborat bo‘lsin.");
+      valid = false;
+    }
+    if (mode === "signup" && values.password !== values.confirm) {
+      setFieldError("confirm-error", "Parollar bir xil emas.");
+      valid = false;
+    }
+    return valid;
+  }
+
+  function setFieldError(id, message) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = message;
+  }
+
+  function clearAuthErrors() {
+    $$(".field-error, #auth-status", $("#auth-card")).forEach((element) => {
+      element.textContent = "";
+    });
+  }
+
+  function enterApp(profile, animated) {
+    currentUser = profile;
+    const auth = $("#auth-screen");
+    const app = $("#app-shell");
+    const swap = () => {
+      auth.hidden = true;
+      app.hidden = false;
+      setProfile(profile);
+      refreshDashboardAndProgress();
+      updateDockIndicator();
+      $("#main-content").focus({ preventScroll: true });
+    };
+    if (animated && document.startViewTransition) {
+      document.startViewTransition(swap);
+    } else {
+      swap();
+    }
+  }
+
+  function setProfile(profile) {
+    const name = safeStoredString(profile.name, 60) || "Mehmon";
+    const email = safeStoredString(profile.email, 120);
+    const initial = (name.charAt(0) || "M").toUpperCase();
+    $("#greeting-name").textContent = `Salom, ${name}`;
+    $("#profile-name").textContent = name;
+    $("#profile-email").textContent = email || "Mahalliy mehmon profili";
+    $("#avatar-initial").textContent = initial;
+    $("#profile-initial").textContent = initial;
+  }
+
+  function safeStoredString(value, limit) {
+    return typeof value === "string" ? value.slice(0, limit) : "";
+  }
+
+  function initNavigation() {
+    $$("[data-view]").forEach((control) => {
+      control.addEventListener("click", () => navigate(control.dataset.view));
+    });
+    $$("[data-view-link]").forEach((control) => {
+      control.addEventListener("click", (event) => {
+        event.preventDefault();
+        navigate(control.dataset.viewLink);
+      });
+    });
+    window.addEventListener("resize", updateDockIndicator);
+    document.addEventListener("keydown", (event) => {
+      if (event.altKey && /^[1-9]$/.test(event.key)) {
+        const view = Object.keys(viewMeta).filter((v) => v !== "english-mock")[Number(event.key) - 1];
+        if (view) navigate(view);
+      }
+    });
+  }
+
+  function navigate(view) {
+    if (!viewMeta[view] || view === currentView) {
+      closeOpenDialogs();
+      return;
+    }
+    const change = () => {
+      currentView = view;
+      $$("[data-view-panel]").forEach((panel) => {
+        panel.classList.toggle("active", panel.dataset.viewPanel === view);
+      });
+      const navView = view === "english-mock" ? "roadmap" : view;
+      $$(".dock-item, .mobile-tabs button").forEach((item) => {
+        const active = item.dataset.view === navView;
+        item.classList.toggle("active", active);
+        if (item.classList.contains("dock-item")) {
+          active ? item.setAttribute("aria-current", "page") : item.removeAttribute("aria-current");
+        }
+      });
+      $("#view-kicker").textContent = viewMeta[view][0];
+      $("#view-title").textContent = viewMeta[view][1];
+      closeOpenDialogs();
+      updateDockIndicator();
+      if (view === "dashboard" || view === "progress") {
+        refreshDashboardAndProgress();
+      }
+      $("#main-content").focus({ preventScroll: true });
+    };
+    if (document.startViewTransition) {
+      document.startViewTransition(change);
+    } else {
+      change();
+    }
+  }
+
+  function updateDockIndicator() {
+    const active = $(".dock-item.active");
+    const indicator = $(".dock-indicator");
+    const nav = $(".dock nav");
+    if (!active || !indicator || !nav) return;
+    const navBounds = nav.getBoundingClientRect();
+    const activeBounds = active.getBoundingClientRect();
+    indicator.style.transform = `translateY(${activeBounds.top - navBounds.top}px)`;
+  }
+
+  function initCommandPalette() {
+    const dialog = $("#command-palette");
+    const input = $("#command-input");
+    const list = $(".command-list", dialog);
+    const render = (query = "") => {
+      list.replaceChildren();
+      Object.entries(viewMeta)
+        .filter(([, labels]) => labels.join(" ").toLowerCase().includes(query.toLowerCase()))
+        .forEach(([view, labels], index) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.setAttribute("role", "option");
+          button.setAttribute("aria-selected", String(index === 0));
+          const name = document.createElement("span");
+          const shortcut = document.createElement("kbd");
+          name.textContent = labels[1];
+          shortcut.textContent = view === "english-mock" ? "Mock" : `⌥${Object.keys(viewMeta).filter((v) => v !== "english-mock").indexOf(view) + 1}`;
+          button.append(name, shortcut);
+          button.addEventListener("click", () => {
+            if (view === "english-mock") openEnglishMockView();
+            else navigate(view);
+          });
+          list.append(button);
+        });
+    };
+
+    function open() {
+      render();
+      dialog.showModal();
+      input.value = "";
+      input.focus();
+    }
+
+    $(".command-trigger").addEventListener("click", open);
+    document.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        dialog.open ? dialog.close() : open();
+      }
+    });
+    input.addEventListener("input", () => render(input.value.slice(0, 80)));
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        const selected = $('[aria-selected="true"]', list);
+        if (selected) selected.click();
+      }
+    });
+  }
+
+  function initDialogs() {
+    $("#more-button").addEventListener("click", () => $("#more-sheet").showModal());
+    $$(".dialog-close").forEach((button) => {
+      button.addEventListener("click", () => button.closest("dialog").close());
+    });
+    $$("dialog").forEach((dialog) => {
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    });
+  }
+
+  function closeOpenDialogs() {
+    $$("dialog[open]").forEach((dialog) => dialog.close());
+  }
+
+  // ==================== DASHBOARD & PROGRESS ====================
+  function initDashboard() {
+    refreshDashboardAndProgress();
+  }
+
+  function refreshDashboardAndProgress() {
+    const data = readStudyData();
+
+    // 1. Exam countdown
+    const today = new Date(`${todayIso()}T00:00:00`);
+    const exam = new Date(`${data.examDate}T00:00:00`);
+    const daysLeft = Math.max(0, Math.round((exam - today) / 86400000));
+    const digitsWrap = $("#countdown-digits");
+    if (digitsWrap) {
+      digitsWrap.replaceChildren();
+      String(daysLeft).padStart(2, "0").split("").forEach((ch) => {
+        const span = document.createElement("span");
+        span.textContent = ch;
+        digitsWrap.append(span);
+      });
+      const unit = document.createElement("small");
+      unit.textContent = "kun";
+      digitsWrap.append(unit);
+      digitsWrap.setAttribute("aria-label", `Testgacha ${daysLeft} kun`);
+      $("#countdown-date-label").textContent = `${new Intl.DateTimeFormat("uz-UZ", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(exam)} · Digital SAT`;
+    }
+
+    // 2. Overall progress (roadmap tasks + daily tasks)
+    let totalTasks = 0;
+    let doneTasks = 0;
+    ["english", "math"].forEach((sec) => {
+      const plan = data.roadmaps[sec];
+      if (plan && Array.isArray(plan.weeks)) {
+        plan.weeks.forEach((w) => {
+          (w.tasks || []).forEach((t) => {
+            totalTasks += 1;
+            if (t.done) doneTasks += 1;
+          });
+        });
+      }
+    });
+    if (totalTasks === 0) {
+      totalTasks = data.tasks.length || 3;
+      doneTasks = data.tasks.filter(Boolean).length;
+    }
+    const percent = Math.round((doneTasks / totalTasks) * 100);
+    $("#overall-progress-label").textContent = `${percent}%`;
+    $("#overall-progress-count").dataset.count = String(percent);
+    $("#overall-progress-count").textContent = String(percent);
+    const ring = $("#overall-ring-value");
+    if (ring) {
+      const circumference = 2 * Math.PI * 49;
+      ring.style.strokeDasharray = String(circumference);
+      ring.style.strokeDashoffset = String(circumference * (1 - percent / 100));
+    }
+    $("#overall-progress-sub").textContent =
+      data.roadmaps.english || data.roadmaps.math
+        ? `${doneTasks} / ${totalTasks} ta roadmap vazifasi bajarildi`
+        : "Roadmap yaratilgach avtomatik hisoblanadi";
+
+    // 3. Streak & Heatmap
+    const streak = computeStreak(data.activeDays);
+    $("#streak-days").dataset.count = String(streak);
+    $("#streak-days").textContent = String(streak);
+    $("#best-streak-label").textContent = `Faol kunlar: ${data.activeDays.length} kun`;
+    renderHeatmap(data.activeDays);
+
+    // 4. Dashboard tasks synced with active roadmap's current week
+    renderDashboardTasks(data);
+
+    // 5. Score tile
+    const rw = getEstimatedRWScore(data);
+    const math = typeof data.mathScore === "number" ? data.mathScore : null;
+    const total = (rw ?? 500) + (math ?? 500);
+    $("#dash-rw-score").textContent = rw !== null ? String(rw) : "—";
+    $("#dash-math-score").textContent = math !== null ? String(math) : "—";
+    $("#total-sat-score").dataset.count = String(total);
+    $("#total-sat-score").textContent = String(total);
+    $("#progress-total-score").textContent = String(total);
+    const gaugePct = Math.max(4, Math.min(100, Math.round(((total - 400) / 1200) * 100)));
+    $("#total-gauge-fill").style.width = `${gaugePct}%`;
+    $("#rw-benchmark").textContent = String(rw ?? 500);
+    $("#math-benchmark").textContent = String(math ?? 500);
+    const diff = total - data.examTarget;
+    $("#score-delta").textContent =
+      rw === null && math === null ? "Diagnostika kutilmoqda" : diff >= 0 ? "Maqsad bajarildi!" : `Maqsadga ${Math.abs(diff)} ball`;
+
+    // 6. Trend charts
+    renderTrendCharts(data);
+  }
+
+  function computeStreak(activeDays) {
+    if (!activeDays.length) return 1;
+    const set = new Set(activeDays);
+    let streak = 0;
+    const cursor = new Date(`${todayIso()}T00:00:00`);
+    while (true) {
+      const y = cursor.getFullYear();
+      const m = String(cursor.getMonth() + 1).padStart(2, "0");
+      const d = String(cursor.getDate()).padStart(2, "0");
+      if (!set.has(`${y}-${m}-${d}`)) break;
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return Math.max(1, streak);
+  }
+
+  function renderHeatmap(activeDays) {
+    const container = $("#activity-heatmap");
+    if (!container) return;
+    container.replaceChildren();
+    const set = new Set(activeDays);
+    const cursor = new Date(`${todayIso()}T00:00:00`);
+    cursor.setDate(cursor.getDate() - 20);
+    for (let i = 0; i < 21; i += 1) {
+      const y = cursor.getFullYear();
+      const m = String(cursor.getMonth() + 1).padStart(2, "0");
+      const d = String(cursor.getDate()).padStart(2, "0");
+      const iso = `${y}-${m}-${d}`;
+      const cell = document.createElement("i");
+      if (set.has(iso)) {
+        cell.className = iso === todayIso() ? "l3" : i % 2 === 0 ? "l2" : "l1";
+      }
+      cell.title = iso;
+      container.append(cell);
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    $("#active-days-label").textContent = `Bu oy ${activeDays.length} faol kun`;
+  }
+
+  function renderDashboardTasks(data) {
+    const list = $("#dashboard-tasks-list");
+    if (!list) return;
+    list.replaceChildren();
+
+    const activePlan = data.roadmaps[data.roadmapSection] || data.roadmaps.english || data.roadmaps.math;
+    if (activePlan && Array.isArray(activePlan.weeks)) {
+      const activeWeek = activePlan.weeks.find((w) => w.tasks.some((t) => !t.done)) || activePlan.weeks[activePlan.weeks.length - 1];
+      const tasksToShow = activeWeek.tasks.slice(0, 3);
+      tasksToShow.forEach((task, idx) => {
+        const label = document.createElement("label");
+        label.className = `task${task.done ? " checked" : ""}`;
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = Boolean(task.done);
+        input.addEventListener("change", () => {
+          const latest = readStudyData();
+          const targetPlan = latest.roadmaps[activePlan.section];
+          if (targetPlan?.weeks?.[activeWeek.week - 1]?.tasks?.[idx]) {
+            targetPlan.weeks[activeWeek.week - 1].tasks[idx].done = input.checked;
+            saveStudyData({ roadmaps: latest.roadmaps });
+            label.classList.toggle("checked", input.checked);
+            refreshDashboardAndProgress();
+            renderRoadmapView();
+            if (targetPlan.weeks[activeWeek.week - 1].tasks.every((t) => t.done)) {
+              showToast(`${activeWeek.week}-hafta vazifalari yakunlandi!`);
+              burstConfetti();
+            }
+          }
+        });
+        const box = document.createElement("span");
+        const title = document.createElement("b");
+        title.textContent = task.text;
+        const meta = document.createElement("small");
+        meta.textContent = `${activeWeek.week}-hafta`;
+        label.append(input, box, title, meta);
+        list.append(label);
+      });
+      const doneCount = tasksToShow.filter((t) => t.done).length;
+      $("#task-ratio").textContent = `${doneCount} / ${tasksToShow.length}`;
+      return;
+    }
+
+    const fallbackTasks = [
+      ["IELTS yoki 54 savolli Mock topshiring", "English"],
+      ["16 savolli Math diagnostikani yeching", "Math"],
+      ["Profilga AI kalitini kiriting", "AI"],
+    ];
+    fallbackTasks.forEach(([text, tag], idx) => {
+      const checked = Boolean(data.tasks[idx]);
+      const label = document.createElement("label");
+      label.className = `task${checked ? " checked" : ""}`;
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = checked;
+      input.addEventListener("change", () => {
+        const latest = readStudyData();
+        const tasks = [...latest.tasks];
+        tasks[idx] = input.checked;
+        saveStudyData({ tasks });
+        label.classList.toggle("checked", input.checked);
+        const done = tasks.slice(0, 3).filter(Boolean).length;
+        $("#task-ratio").textContent = `${done} / 3`;
+        if (done === 3) {
+          showToast("Bugungi barcha vazifalar bajarildi");
+          burstConfetti();
+        }
+      });
+      const box = document.createElement("span");
+      const title = document.createElement("b");
+      title.textContent = text;
+      const meta = document.createElement("small");
+      meta.textContent = tag;
+      label.append(input, box, title, meta);
+      list.append(label);
+    });
+    const doneCount = data.tasks.slice(0, 3).filter(Boolean).length;
+    $("#task-ratio").textContent = `${doneCount} / 3`;
+  }
+
+  function renderTrendCharts(data) {
+    const history = data.scoreHistory && data.scoreHistory.length
+      ? data.scoreHistory
+      : [{ label: "Boshlang‘ich", total: (getEstimatedRWScore(data) ?? 500) + (data.mathScore ?? 500) }];
+    const points = history.length === 1 ? [history[0], history[0]] : history;
+
+    const plotInto = (lineEl, areaEl, dotEl, width, height, padX, padTop, padBottom) => {
+      if (!lineEl || !areaEl) return;
+      const usableW = width - padX * 2;
+      const usableH = height - padTop - padBottom;
+      const coords = points.map((p, idx) => {
+        const x = padX + (idx / (points.length - 1)) * usableW;
+        const norm = Math.max(0, Math.min(1, (p.total - 400) / 1200));
+        const y = Math.round(padTop + (1 - norm) * usableH);
+        return [Math.round(x), y];
+      });
+      const dLine = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x} ${y}`).join(" ");
+      const last = coords[coords.length - 1];
+      const first = coords[0];
+      const baseBottom = height - 10;
+      const dArea = `${dLine} L${last[0]} ${baseBottom} L${first[0]} ${baseBottom} Z`;
+      lineEl.setAttribute("d", dLine);
+      areaEl.setAttribute("d", dArea);
+      if (dotEl) {
+        dotEl.setAttribute("cx", String(last[0]));
+        dotEl.setAttribute("cy", String(last[1]));
+      }
+    };
+
+    plotInto($("#dash-trend-line"), $("#dash-trend-area"), $("#dash-trend-dot"), 440, 120, 10, 16, 20);
+    plotInto($("#progress-trend-line"), $("#progress-trend-area"), null, 720, 260, 30, 35, 30);
+    $("#trend-span-label").textContent = `${history.length} ta qayd`;
+  }
+
+  function animateCounters() {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $$("[data-count]").forEach((element) => {
+      const target = Number(element.dataset.count);
+      if (reduce) {
+        element.textContent = String(target);
+        return;
+      }
+      const start = performance.now();
+      const duration = 650;
+      const step = (now) => {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - (1 - progress) ** 3;
+        element.textContent = String(Math.round(target * eased));
+        if (progress < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  function updateDate() {
+    $("#today-label").textContent = new Intl.DateTimeFormat("uz-UZ", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    }).format(new Date());
+  }
+
+  // ==================== ROADMAP (ENGLISH & MATH + AI) ====================
+  function initRoadmap() {
+    // Section switcher: English vs Math
+    $$("[data-roadmap-section]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const section = btn.dataset.roadmapSection;
+        saveStudyData({ roadmapSection: section });
+        renderRoadmapView();
+      });
+    });
+
+    // English path switcher: IELTS vs 54-question Mock
+    $$("[data-english-path]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const path = btn.dataset.englishPath;
+        saveStudyData({ englishPath: path });
+        renderRoadmapView();
+      });
+    });
+
+    // IELTS roadmap generation in Roadmap view
+    $("#roadmap-ielts-panel").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const input = $("#roadmap-ielts-score");
+      const targetInput = $("#roadmap-english-target");
+      const score = Number(input.value);
+      const target = Math.max(500, Math.min(800, Number(targetInput.value) || 720));
+      const error = $("#roadmap-ielts-error");
+      error.textContent = "";
+      if (!input.value || score < 0 || score > 9 || score * 2 !== Math.round(score * 2)) {
+        error.textContent = "0–9 oralig‘ida, 0.5 qadamli IELTS ballini kiriting.";
+        return;
+      }
+      await runEnglishIeltsRoadmap(score, target);
+    });
+
+    // Start or resume 54-question English Mock
+    $("#start-english-mock").addEventListener("click", openEnglishMockView);
+    $("#regen-mock-roadmap").addEventListener("click", async () => {
+      const data = readStudyData();
+      if (!data.englishMockResult) return;
+      const target = Math.max(500, Math.min(800, Number($("#roadmap-english-target").value) || data.englishTarget || 720));
+      await generateAndStoreRoadmap({
+        section: "english",
+        source: "mock54",
+        currentScore: data.englishMockResult.score,
+        targetScore: target,
+        domainStats: data.englishMockResult.domainStats,
+        missedTopics: data.englishMockResult.missedTopics || [],
+      });
+    });
+
+    // Math section roadmap buttons
+    $("#start-math-from-roadmap").addEventListener("click", () => {
+      navigate("math");
+    });
+    $("#generate-math-roadmap").addEventListener("click", async () => {
+      const data = readStudyData();
+      const target = Math.max(500, Math.min(800, Number($("#roadmap-math-target").value) || data.mathTarget || 760));
+      if (typeof data.mathScore !== "number") {
+        showToast("Avval 16 savolli Math diagnostika testini topshiring");
+        navigate("math");
+        return;
+      }
+      await generateAndStoreRoadmap({
+        section: "math",
+        source: "math_diag",
+        currentScore: data.mathScore,
+        targetScore: target,
+        domainStats: data.mathDomainStats || {},
+        missedTopics: [],
+      });
+    });
+
+    // SVG Map nodes click/keyboard
+    $$(".map-node").forEach((node) => {
+      const open = () => openWeekModal(Number(node.dataset.week));
+      node.addEventListener("click", open);
+      node.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open();
+        }
+      });
+    });
+
+    renderRoadmapView();
+  }
+
+  async function runEnglishIeltsRoadmap(ieltsScore, targetScore = 720) {
+    const satEq = window.CompuAI.ieltsToSatRW(ieltsScore);
+    const updated = saveStudyData({
+      ieltsScore,
+      englishTarget: targetScore,
+      roadmapSection: "english",
+      englishPath: "ielts",
+    });
+    const history = pushScoreSnapshot(updated);
+    saveStudyData({ scoreHistory: history });
+
+    $("#ielts-score").value = String(ieltsScore);
+    $("#roadmap-ielts-score").value = String(ieltsScore);
+    renderIeltsResult(ieltsScore);
+
+    await generateAndStoreRoadmap({
+      section: "english",
+      source: "ielts",
+      currentScore: satEq,
+      targetScore,
+      ieltsScore,
+      domainStats: {},
+      missedTopics: [],
+    });
+  }
+
+  async function generateAndStoreRoadmap(params) {
+    const setupEls = [$("#roadmap-english-setup"), $("#roadmap-math-setup"), $("#roadmap-summary-card")];
+    setupEls.forEach((el) => el && el.classList.add("is-loading"));
+    showToast(window.CompuAI.hasApiKey() ? "AI shaxsiy roadmap tuzmoqda…" : "Lokal reja tuzilmoqda…");
+
+    try {
+      const { plan, usedAI, reason } = await window.CompuAI.generateRoadmap(params);
+      const data = readStudyData();
+      const roadmaps = { ...data.roadmaps, [params.section]: plan };
+      saveStudyData({
+        roadmaps,
+        roadmapSection: params.section,
+        ...(params.section === "english" ? { englishTarget: params.targetScore } : { mathTarget: params.targetScore }),
+      });
+      renderRoadmapView();
+      refreshDashboardAndProgress();
+      if (usedAI) {
+        showToast("AI shaxsiy 8 haftalik roadmap tayyor!");
+      } else if (reason && reason !== "NO_KEY") {
+        showToast("AI ulanishida xato — lokal reja yaratildi");
+      } else {
+        showToast("8 haftalik roadmap yaratildi");
+      }
+    } finally {
+      setupEls.forEach((el) => el && el.classList.remove("is-loading"));
+    }
+  }
+
+  function renderRoadmapView() {
+    const data = readStudyData();
+    const section = data.roadmapSection;
+    const englishPath = data.englishPath;
+
+    // Update AI status bar
+    const aiCfg = window.CompuAI.getConfig();
+    if (aiCfg.apiKey) {
+      $("#ai-mode-badge").textContent = `AI faol: ${aiCfg.provider === "gemini" ? "Gemini" : "OpenAI"} (${aiCfg.model})`;
+      $("#ai-mode-desc").textContent = "Roadmap va xatolar tahlili sizning API kalitingiz orqali AI bilan ishlaydi.";
+    } else {
+      $("#ai-mode-badge").textContent = "Lokal rejim";
+      $("#ai-mode-desc").textContent = "Shaxsiy AI roadmap uchun Profil bo‘limidan Gemini yoki OpenAI API kalitini kiriting.";
+    }
+
+    // Section switcher UI
+    const secSwitch = $("#roadmap-section-switch");
+    secSwitch.classList.toggle("is-math", section === "math");
+    $$("[data-roadmap-section]").forEach((btn) => {
+      btn.setAttribute("aria-selected", String(btn.dataset.roadmapSection === section));
+    });
+
+    $("#roadmap-english-setup").hidden = section !== "english";
+    $("#roadmap-math-setup").hidden = section !== "math";
+
+    // English sub-path UI
+    const pathSwitch = $("#english-path-switch");
+    pathSwitch.classList.toggle("is-mock", englishPath === "mock");
+    $$("[data-english-path]").forEach((btn) => {
+      btn.setAttribute("aria-selected", String(btn.dataset.englishPath === englishPath));
+    });
+    $("#roadmap-ielts-panel").hidden = englishPath !== "ielts";
+    $("#roadmap-mock-panel").hidden = englishPath !== "mock";
+
+    if (typeof data.ieltsScore === "number") {
+      $("#roadmap-ielts-score").value = String(data.ieltsScore);
+      $("#ielts-estimate-hint").textContent = `IELTS ${data.ieltsScore.toFixed(1)} ≈ ${window.CompuAI.ieltsToSatRW(data.ieltsScore)} SAT R&W ball`;
+    }
+    $("#roadmap-english-target").value = String(data.englishTarget || 720);
+    $("#roadmap-math-target").value = String(data.mathTarget || 760);
+
+    // Mock launch box status
+    if (data.englishMockProgress && !data.englishMockProgress.finished) {
+      const answeredCount = (data.englishMockProgress.answers || []).filter((a) => a !== null).length;
+      $("#start-english-mock").textContent = `Davom ettirish (${answeredCount}/54)`;
+    } else {
+      $("#start-english-mock").textContent = data.englishMockResult
+        ? "54 savolli Mock Testni qayta topshirish"
+        : "54 savolli Mock Testni boshlash";
+    }
+
+    if (data.englishMockResult) {
+      $("#mock-last-summary").textContent = `Oxirgi natija: ${data.englishMockResult.score}/800 (${data.englishMockResult.rawCorrect}/54 to‘g‘ri)`;
+      $("#regen-mock-roadmap").hidden = false;
+    } else {
+      $("#mock-last-summary").textContent = "Hali 54 savolli mock test topshirilmagan.";
+      $("#regen-mock-roadmap").hidden = true;
+    }
+
+    // Math setup status
+    $("#roadmap-math-current-score").textContent =
+      typeof data.mathScore === "number" ? `${data.mathScore} / 800` : "Topshirilmagan";
+
+    // Render active section's plan
+    const plan = data.roadmaps[section];
+    const summaryCard = $("#roadmap-summary-card");
+    const weeksGrid = $("#roadmap-weeks-grid");
+    weeksGrid.replaceChildren();
+
+    if (!plan) {
+      summaryCard.hidden = true;
+      updateJourneyMap(null, section);
+      const emptyCard = document.createElement("div");
+      emptyCard.className = "solid-card roadmap-summary";
+      const h = document.createElement("h3");
+      h.textContent = section === "english"
+        ? "English 8 haftalik roadmap hali tuzilmagan"
+        : "Math 8 haftalik roadmap hali tuzilmagan";
+      const p = document.createElement("p");
+      p.textContent = section === "english"
+        ? "Yuqoridan IELTS balingizni kiriting yoki 54 savolli Mock Test yechib shaxsiy AI rejangizni yarating."
+        : "Avval Math diagnostika testini topshiring va 'AI bilan Math Roadmap tuzish' tugmasini bosing.";
+      emptyCard.append(h, p);
+      weeksGrid.append(emptyCard);
+      return;
+    }
+
+    summaryCard.hidden = false;
+    $("#roadmap-source-tag").textContent = `${plan.section === "english" ? "English" : "Math"} · ${plan.sourceLabel || "Diagnostika"} · ${plan.generatedBy === "local" ? "Lokal" : `AI (${plan.generatedBy})`}`;
+    $("#roadmap-plan-title").textContent = plan.title;
+    $("#roadmap-score-range").textContent = `${plan.currentScore} → ${plan.targetScore}`;
+    $("#roadmap-ai-summary-text").textContent = plan.summary;
+
+    const focusBox = $("#roadmap-focus-tags");
+    focusBox.replaceChildren();
+    (plan.focusAreas || []).forEach((area) => {
+      const span = document.createElement("span");
+      span.textContent = area;
+      focusBox.append(span);
+    });
+
+    updateJourneyMap(plan, section);
+
+    // Find current week index (first week not 100% done)
+    let currentWeekNum = plan.weeks.find((w) => w.tasks.some((t) => !t.done))?.week || 8;
+    plan.weeks.forEach((week) => {
+      const doneCount = week.tasks.filter((t) => t.done).length;
+      const total = week.tasks.length || 4;
+      const pct = Math.round((doneCount / total) * 100);
+      const isDone = doneCount === total;
+      const isCurrent = !isDone && week.week === currentWeekNum;
+
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `solid-card week-card${isDone ? " is-done" : ""}${isCurrent ? " is-current" : ""}`;
+
+      const head = document.createElement("div");
+      head.className = "week-card-head";
+      const badge = document.createElement("span");
+      badge.className = "tag";
+      badge.textContent = `${week.week}-hafta · ${week.focus || "SAT"}`;
+      const stat = document.createElement("small");
+      stat.className = "helper-note";
+      stat.textContent = `${doneCount}/${total}`;
+      head.append(badge, stat);
+
+      const title = document.createElement("h4");
+      title.textContent = week.title;
+
+      const goal = document.createElement("p");
+      goal.textContent = week.goal;
+
+      const barWrap = document.createElement("div");
+      barWrap.className = "week-progress-bar";
+      const barFill = document.createElement("i");
+      barFill.style.width = `${pct}%`;
+      barWrap.append(barFill);
+
+      card.append(head, title, goal, barWrap);
+      card.addEventListener("click", () => openWeekModal(week.week));
+      weeksGrid.append(card);
+    });
+  }
+
+  function updateJourneyMap(plan, section) {
+    const nodes = $$(".map-node");
+    const donePath = $("#journey-done-path");
+    const walker = $("#avatar-walker");
+
+    let currentWeek = 1;
+    if (plan && Array.isArray(plan.weeks)) {
+      const incomplete = plan.weeks.find((w) => w.tasks.some((t) => !t.done));
+      currentWeek = incomplete ? incomplete.week : 8;
+    }
+
+    nodes.forEach((node) => {
+      const weekNum = Number(node.dataset.week);
+      const circle = $("circle", node);
+      const weekObj = plan?.weeks?.[weekNum - 1];
+      const isDone = Boolean(weekObj && weekObj.tasks.length && weekObj.tasks.every((t) => t.done));
+      const isCurrent = Boolean(plan && !isDone && weekNum === currentWeek) || (!plan && weekNum === 1);
+      node.classList.toggle("done", isDone);
+      node.classList.toggle("current", isCurrent);
+      if (circle) circle.setAttribute("r", isCurrent ? "28" : "24");
+    });
+
+    const coord = MAP_NODE_COORDS[currentWeek - 1] || MAP_NODE_COORDS[0];
+    if (walker) {
+      walker.setAttribute("transform", `translate(${coord.x - 36} ${coord.y - 63})`);
+    }
+
+    if (donePath && typeof donePath.getTotalLength === "function") {
+      const totalLen = donePath.getTotalLength() || 1100;
+      const doneWeeks = plan ? plan.weeks.filter((w) => w.tasks.every((t) => t.done)).length : 0;
+      const progressRatio = plan ? Math.max(0.05, Math.min(1, doneWeeks / 8)) : 0;
+      donePath.style.strokeDasharray = String(totalLen);
+      donePath.style.strokeDashoffset = String(totalLen * (1 - progressRatio));
+    }
+
+    const currentLabel = $("#map-current-label");
+    if (currentLabel) {
+      currentLabel.replaceChildren();
+      const weekData = plan?.weeks?.[currentWeek - 1];
+      const line1 = document.createTextNode(weekData ? weekData.title.slice(0, 26) : `${section === "english" ? "English" : "Math"} yo‘li`);
+      const br = document.createElement("br");
+      const strong = document.createElement("strong");
+      strong.textContent = weekData ? `${currentWeek}-hafta · Hozirgi bosqich` : "Yuqoridan reja yarating";
+      currentLabel.append(line1, br, strong);
+    }
+
+    const goalLabel = $("#map-goal-label");
+    if (goalLabel) {
+      goalLabel.textContent = plan ? `Maqsad: ${plan.targetScore}` : "8-hafta: Maqsad";
+    }
+  }
+
+  function openWeekModal(weekNum) {
+    const data = readStudyData();
+    const plan = data.roadmaps[data.roadmapSection];
+    if (!plan) {
+      showToast("Avval ushbu bo‘lim uchun roadmap yarating");
+      return;
+    }
+    const week = plan.weeks[weekNum - 1];
+    if (!week) return;
+    activeModalWeek = { section: data.roadmapSection, weekNum };
+
+    $("#week-label").textContent = `${week.week}-hafta · ${data.roadmapSection === "english" ? "SAT English" : "SAT Math"}`;
+    $("#week-title").textContent = week.title;
+    $("#week-goal").textContent = week.goal;
+    $("#week-hours-badge").textContent = `${week.hours} soat`;
+    $("#week-tasks-badge").textContent = `${week.tasks.filter((t) => t.done).length} / ${week.tasks.length} vazifa`;
+    $("#week-focus-badge").textContent = week.focus || "SAT";
+
+    const list = $("#week-tasks-list");
+    list.replaceChildren();
+    week.tasks.forEach((task, taskIdx) => {
+      const label = document.createElement("label");
+      label.className = `task${task.done ? " checked" : ""}`;
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = Boolean(task.done);
+      input.addEventListener("change", () => {
+        const latest = readStudyData();
+        const targetWeek = latest.roadmaps[activeModalWeek.section]?.weeks?.[activeModalWeek.weekNum - 1];
+        if (!targetWeek) return;
+        targetWeek.tasks[taskIdx].done = input.checked;
+        saveStudyData({ roadmaps: latest.roadmaps });
+        label.classList.toggle("checked", input.checked);
+        $("#week-tasks-badge").textContent = `${targetWeek.tasks.filter((t) => t.done).length} / ${targetWeek.tasks.length} vazifa`;
+        renderRoadmapView();
+        refreshDashboardAndProgress();
+        if (targetWeek.tasks.every((t) => t.done)) {
+          showToast(`${week.week}-hafta yakunlandi — ajoyib!`);
+          burstConfetti();
+        }
+      });
+      const box = document.createElement("span");
+      const title = document.createElement("b");
+      title.textContent = task.text;
+      label.append(input, box, title);
+      list.append(label);
+    });
+
+    $("#week-sheet").showModal();
+  }
+
+  // ==================== 54-QUESTION ENGLISH MOCK TEST ====================
+  function initEnglishMock() {
+    $("#mock-timer-toggle").addEventListener("click", (event) => {
+      event.currentTarget.classList.toggle("hidden-time");
+    });
+
+    $("#mock-eliminate-toggle").addEventListener("click", () => {
+      mockState.eliminationMode = !mockState.eliminationMode;
+      $("#mock-answer-list").classList.toggle("elimination-mode", mockState.eliminationMode);
+      $("#mock-eliminate-toggle").textContent = mockState.eliminationMode
+        ? "O‘chirishni tugatish"
+        : "Variantlarni o‘chirish";
+    });
+
+    $("#mock-mark-review").addEventListener("click", (event) => {
+      const globalIdx = getMockGlobalIndex();
+      mockState.review.has(globalIdx) ? mockState.review.delete(globalIdx) : mockState.review.add(globalIdx);
+      event.currentTarget.classList.toggle("marked", mockState.review.has(globalIdx));
+      renderMockNav();
+      showToast(mockState.review.has(globalIdx) ? "Ko‘rib chiqish uchun belgilandi" : "Belgi olib tashlandi");
+    });
+
+    $("#mock-prev-question").addEventListener("click", () => {
+      if (mockState.index > 0) {
+        mockState.index -= 1;
+        renderMockQuestion();
+      }
+    });
+
+    $("#mock-next-question").addEventListener("click", nextMockQuestion);
+
+    $("#mock-start-module-2").addEventListener("click", () => {
+      mockState.module = 2;
+      mockState.index = 0;
+      mockState.inBreak = false;
+      mockState.seconds = 1920;
+      $("#mock-module-break").hidden = true;
+      $("#mock-question-stage").hidden = false;
+      $("#mock-question-nav").hidden = false;
+      saveMockProgress();
+      renderMockQuestion();
+      startMockTimer();
+    });
+
+    $("#mock-exit-btn").addEventListener("click", () => {
+      window.clearInterval(mockState.timer);
+      saveMockProgress();
+      navigate("roadmap");
+    });
+
+    $("#retry-mock").addEventListener("click", resetEnglishMock);
+
+    $("#mock-build-roadmap").addEventListener("click", async () => {
+      const data = readStudyData();
+      if (!data.englishMockResult) return;
+      navigate("roadmap");
+      saveStudyData({ roadmapSection: "english", englishPath: "mock" });
+      renderRoadmapView();
+      await generateAndStoreRoadmap({
+        section: "english",
+        source: "mock54",
+        currentScore: data.englishMockResult.score,
+        targetScore: data.englishTarget || 720,
+        domainStats: data.englishMockResult.domainStats,
+        missedTopics: data.englishMockResult.missedTopics || [],
+      });
+    });
+
+    $("#mock-ai-analyze").addEventListener("click", runMockAiAnalysis);
+  }
+
+  function openEnglishMockView() {
+    const data = readStudyData();
+    if (data.englishMockProgress && !data.englishMockProgress.finished) {
+      mockState.module = data.englishMockProgress.module === 2 ? 2 : 1;
+      mockState.index = Math.max(0, Math.min(26, Number(data.englishMockProgress.index) || 0));
+      mockState.answers = Array.isArray(data.englishMockProgress.answers) && data.englishMockProgress.answers.length === 54
+        ? data.englishMockProgress.answers
+        : Array(54).fill(null);
+      mockState.seconds = Math.max(30, Number(data.englishMockProgress.seconds) || 1920);
+      mockState.inBreak = Boolean(data.englishMockProgress.inBreak);
+      mockState.finished = false;
+    } else {
+      resetMockStateOnly();
+    }
+
+    $("#mock-results").hidden = true;
+    $("#mock-ai-analysis").hidden = true;
+    $("#mock-module-break").hidden = !mockState.inBreak;
+    $("#mock-question-stage").hidden = mockState.inBreak;
+    $("#mock-question-nav").hidden = mockState.inBreak;
+
+    navigate("english-mock");
+    if (!mockState.inBreak) {
+      renderMockQuestion();
+      startMockTimer();
+    }
+  }
+
+  function resetMockStateOnly() {
+    mockState.module = 1;
+    mockState.index = 0;
+    mockState.answers = Array(englishMockQuestions.length).fill(null);
+    mockState.eliminated = englishMockQuestions.map(() => new Set());
+    mockState.review.clear();
+    mockState.eliminationMode = false;
+    mockState.seconds = 1920;
+    mockState.inBreak = false;
+    mockState.finished = false;
+  }
+
+  function resetEnglishMock() {
+    resetMockStateOnly();
+    saveStudyData({ englishMockProgress: null });
+    $("#mock-results").hidden = true;
+    $("#mock-ai-analysis").hidden = true;
+    $("#mock-module-break").hidden = true;
+    $("#mock-question-stage").hidden = false;
+    $("#mock-question-nav").hidden = false;
+    renderMockQuestion();
+    startMockTimer();
+  }
+
+  function getMockGlobalIndex() {
+    return (mockState.module - 1) * 27 + mockState.index;
+  }
+
+  function saveMockProgress() {
+    if (mockState.finished) return;
+    saveStudyData({
+      englishMockProgress: {
+        module: mockState.module,
+        index: mockState.index,
+        answers: mockState.answers,
+        seconds: mockState.seconds,
+        inBreak: mockState.inBreak,
+        finished: false,
+      },
+    });
+  }
+
+  function renderMockQuestion() {
+    const globalIdx = getMockGlobalIndex();
+    const q = englishMockQuestions[globalIdx];
+    $("#mock-question-number").textContent = `${mockState.index + 1} / 27`;
+    $("#mock-heading").textContent = `SAT English Mock · Modul ${mockState.module} (Jami ${globalIdx + 1}/54)`;
+    $("#mock-question-domain").textContent = q.domain;
+    $("#mock-module-badge").textContent = `${mockState.module}-modul · ${mockState.module === 1 ? "1–27" : "28–54"}`;
+    $("#mock-passage").textContent = q.passage;
+    $("#mock-question-text").textContent = q.text;
+    $("#mock-question-feedback").textContent = "";
+    $("#mock-prev-question").disabled = mockState.index === 0;
+    $("#mock-next-question").textContent =
+      mockState.index === 26
+        ? mockState.module === 1
+          ? "1-modulni yakunlash"
+          : "Testni yakunlash (54/54)"
+        : "Keyingi savol";
+    $("#mock-mark-review").classList.toggle("marked", mockState.review.has(globalIdx));
+
+    const answerList = $("#mock-answer-list");
+    answerList.replaceChildren();
+    answerList.classList.toggle("elimination-mode", mockState.eliminationMode);
+
+    q.options.forEach((option, optionIdx) => {
+      const button = document.createElement("button");
+      const letter = document.createElement("span");
+      const text = document.createElement("b");
+      const eliminate = document.createElement("span");
+      button.type = "button";
+      button.className = "answer-option";
+      button.setAttribute("role", "radio");
+      button.setAttribute("aria-checked", String(mockState.answers[globalIdx] === optionIdx));
+      button.classList.toggle("selected", mockState.answers[globalIdx] === optionIdx);
+      button.classList.toggle("eliminated", mockState.eliminated[globalIdx].has(optionIdx));
+
+      letter.textContent = String.fromCharCode(65 + optionIdx);
+      text.textContent = option;
+      eliminate.className = "eliminate-button";
+      eliminate.textContent = "×";
+      eliminate.setAttribute("aria-label", `${option} variantini o‘chirish`);
+      eliminate.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const set = mockState.eliminated[globalIdx];
+        set.has(optionIdx) ? set.delete(optionIdx) : set.add(optionIdx);
+        renderMockQuestion();
+      });
+      button.addEventListener("click", () => {
+        if (mockState.eliminated[globalIdx].has(optionIdx)) return;
+        mockState.answers[globalIdx] = optionIdx;
+        saveMockProgress();
+        renderMockQuestion();
+      });
+      button.append(letter, text, eliminate);
+      answerList.append(button);
+    });
+
+    renderMockNav();
+  }
+
+  function renderMockNav() {
+    const nav = $("#mock-question-nav");
+    nav.replaceChildren();
+    const offset = (mockState.module - 1) * 27;
+    for (let i = 0; i < 27; i += 1) {
+      const globalIdx = offset + i;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = String(i + 1);
+      btn.classList.toggle("active", i === mockState.index);
+      btn.classList.toggle("answered", mockState.answers[globalIdx] !== null);
+      btn.classList.toggle("flagged", mockState.review.has(globalIdx));
+      btn.setAttribute("aria-label", `${i + 1}-savol`);
+      btn.addEventListener("click", () => {
+        mockState.index = i;
+        saveMockProgress();
+        renderMockQuestion();
+      });
+      nav.append(btn);
+    }
+  }
+
+  function nextMockQuestion() {
+    if (mockState.index < 26) {
+      mockState.index += 1;
+      saveMockProgress();
+      renderMockQuestion();
+      return;
+    }
+
+    if (mockState.module === 1) {
+      window.clearInterval(mockState.timer);
+      mockState.inBreak = true;
+      saveMockProgress();
+      $("#mock-question-stage").hidden = true;
+      $("#mock-question-nav").hidden = true;
+      $("#mock-module-break").hidden = false;
+      return;
+    }
+
+    finishEnglishMock();
+  }
+
+  function startMockTimer() {
+    window.clearInterval(mockState.timer);
+    const updateLabel = () => {
+      const min = Math.floor(mockState.seconds / 60);
+      const sec = String(mockState.seconds % 60).padStart(2, "0");
+      $("#mock-timer-value").textContent = `${min}:${sec}`;
+    };
+    updateLabel();
+    mockState.timer = window.setInterval(() => {
+      mockState.seconds = Math.max(0, mockState.seconds - 1);
+      updateLabel();
+      if (mockState.seconds % 10 === 0) saveMockProgress();
+      if (mockState.seconds === 0) {
+        window.clearInterval(mockState.timer);
+        if (mockState.module === 1) {
+          mockState.inBreak = true;
+          $("#mock-question-stage").hidden = true;
+          $("#mock-question-nav").hidden = true;
+          $("#mock-module-break").hidden = false;
+          showToast("1-modul vaqti tugadi");
+        } else {
+          finishEnglishMock();
+        }
+      }
+    }, 1000);
+  }
+
+  function finishEnglishMock() {
+    window.clearInterval(mockState.timer);
+    mockState.finished = true;
+
+    const rawCorrect = englishMockQuestions.filter((q, idx) => mockState.answers[idx] === q.answer).length;
+    const scaledScore = Math.min(800, Math.max(200, 200 + Math.round((rawCorrect / 54) * 60) * 10));
+
+    const domainKeys = ["craft", "info", "conventions", "expression"];
+    const domainStats = {};
+    domainKeys.forEach((key) => {
+      const related = englishMockQuestions.map((q, idx) => ({ ...q, idx })).filter((q) => q.key === key);
+      const correct = related.filter((q) => mockState.answers[q.idx] === q.answer).length;
+      domainStats[key] = related.length ? Math.round((correct / related.length) * 100) : 0;
+    });
+
+    const wrongQuestions = englishMockQuestions
+      .map((q, idx) => ({ ...q, idx }))
+      .filter((q) => mockState.answers[q.idx] !== q.answer);
+
+    const missedTopics = [...new Set(wrongQuestions.map((q) => q.domain))];
+
+    const resultObj = {
+      score: scaledScore,
+      rawCorrect,
+      total: 54,
+      domainStats,
+      missedTopics,
+      wrongIndices: wrongQuestions.map((q) => q.idx),
+      completedAt: new Date().toISOString(),
+    };
+
+    const updated = saveStudyData({
+      englishMockResult: resultObj,
+      englishMockProgress: null,
+      englishPath: "mock",
+    });
+    const history = pushScoreSnapshot(updated);
+    saveStudyData({ scoreHistory: history });
+
+    $("#mock-question-stage").hidden = true;
+    $("#mock-question-nav").hidden = true;
+    $("#mock-module-break").hidden = true;
+    $("#mock-results").hidden = false;
+
+    countTo($("#mock-result-score"), scaledScore);
+    $("#mock-raw-summary").textContent = `${rawCorrect} / 54 to‘g‘ri javob`;
+
+    domainKeys.forEach((key) => {
+      const pct = domainStats[key];
+      $(`#mock-bar-label-${key}`).textContent = `${pct}%`;
+      window.setTimeout(() => {
+        $(`[data-mock-bar="${key}"]`).style.width = `${pct}%`;
+      }, 120);
+    });
+
+    const needleProgress = (scaledScore - 200) / 600;
+    $("#mock-result-needle").style.transform = `rotate(${-72 + needleProgress * 144}deg)`;
+
+    renderMockErrorReview(wrongQuestions);
+    renderSkillsMockSummary(resultObj);
+    refreshDashboardAndProgress();
+    showToast(`54 savolli English Mock yakunlandi: ${scaledScore}/800`);
+  }
+
+  function renderMockErrorReview(wrongQuestions) {
+    const review = $("#mock-error-review");
+    review.replaceChildren();
+    if (!wrongQuestions.length) {
+      const msg = document.createElement("p");
+      msg.textContent = "Mukammal! Barcha 54 ta savolga to‘g‘ri javob berdingiz.";
+      review.append(msg);
+      return;
+    }
+
+    wrongQuestions.forEach((q) => {
+      const card = document.createElement("article");
+      card.className = "error-review-card";
+      const label = document.createElement("span");
+      label.className = "tag warning";
+      label.textContent = `${q.module}-modul · ${q.domain}`;
+      const title = document.createElement("h3");
+      title.textContent = `${q.idx + 1}-savol: ${q.text}`;
+      const copy = document.createElement("p");
+      const selected = mockState.answers[q.idx];
+      copy.textContent = selected === null
+        ? `Javob berilmadi. To‘g‘ri: ${q.options[q.answer]}. ${q.explanation}`
+        : `Siz: ${q.options[selected]}. To‘g‘ri: ${q.options[q.answer]}. ${q.explanation}`;
+
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "button button-quiet";
+      addBtn.style.marginTop = "var(--space-3)";
+      addBtn.style.minHeight = "38px";
+      addBtn.textContent = "Xatolar daftariga qo‘shish";
+      addBtn.addEventListener("click", () => {
+        addMistakeEntry({
+          tag: q.domain,
+          title: `Mock #${q.idx + 1}: ${q.text.slice(0, 70)}`,
+          note: q.explanation,
+          section: "R&W",
+        });
+        addBtn.disabled = true;
+        addBtn.textContent = "Qo‘shildi ✓";
+      });
+
+      card.append(label, title, copy, addBtn);
+      review.append(card);
+    });
+  }
+
+  async function runMockAiAnalysis() {
+    const data = readStudyData();
+    const res = data.englishMockResult;
+    if (!res) return;
+    const box = $("#mock-ai-analysis");
+    box.hidden = false;
+    box.textContent = window.CompuAI.hasApiKey() ? "AI xatolarni tahlil qilmoqda…" : "Xatolar tahlili tayyorlanmoqda…";
+
+    const wrongQuestions = (res.wrongIndices || []).map((idx) => {
+      const q = englishMockQuestions[idx];
+      const userAns = mockState.answers[idx];
+      return {
+        domain: q.domain,
+        text: q.text,
+        userChoice: userAns === null ? "Belgilanmagan" : q.options[userAns],
+        correctChoice: q.options[q.answer],
+      };
+    });
+
+    const out = await window.CompuAI.analyzeMistakes({
+      section: "english",
+      score: res.score,
+      domainStats: res.domainStats,
+      wrongQuestions,
+    });
+    box.replaceChildren();
+    const h = document.createElement("h3");
+    h.textContent = out.usedAI ? "AI Xatolar Tahlili" : "Tahlil xulosasi (Lokal)";
+    const p = document.createElement("p");
+    p.textContent = out.text;
+    box.append(h, p);
+  }
+
+  // ==================== MATH DIAGNOSTIC (16 QUESTIONS) ====================
+  function initMath() {
+    renderMathQuestion();
+    startMathTimer();
+    $("#timer-toggle").addEventListener("click", (event) => {
+      event.currentTarget.classList.toggle("hidden-time");
+    });
+    $("#eliminate-toggle").addEventListener("click", () => {
+      mathState.eliminationMode = !mathState.eliminationMode;
+      $("#answer-list").classList.toggle("elimination-mode", mathState.eliminationMode);
+      $("#eliminate-toggle").textContent = mathState.eliminationMode
+        ? "O‘chirishni tugatish"
+        : "Variantlarni o‘chirish";
+    });
+    $("#mark-review").addEventListener("click", (event) => {
+      mathState.review.has(mathState.index)
+        ? mathState.review.delete(mathState.index)
+        : mathState.review.add(mathState.index);
+      event.currentTarget.classList.toggle("marked", mathState.review.has(mathState.index));
+      showToast(mathState.review.has(mathState.index) ? "Ko‘rib chiqish uchun belgilandi" : "Belgi olib tashlandi");
+    });
+    $("#next-question").addEventListener("click", nextMathQuestion);
+    $("#retry-math").addEventListener("click", resetMath);
+
+    $("#math-build-roadmap").addEventListener("click", async () => {
+      const data = readStudyData();
+      if (typeof data.mathScore !== "number") return;
+      navigate("roadmap");
+      saveStudyData({ roadmapSection: "math" });
+      renderRoadmapView();
+      await generateAndStoreRoadmap({
+        section: "math",
+        source: "math_diag",
+        currentScore: data.mathScore,
+        targetScore: data.mathTarget || 760,
+        domainStats: data.mathDomainStats || {},
+        missedTopics: [],
+      });
+    });
+
+    $("#math-ai-analyze").addEventListener("click", runMathAiAnalysis);
+
+    let touchStart = 0;
+    $("#question-stage").addEventListener("touchstart", (event) => {
+      touchStart = event.changedTouches[0].clientX;
+    }, { passive: true });
+    $("#question-stage").addEventListener("touchend", (event) => {
+      const delta = event.changedTouches[0].clientX - touchStart;
+      if (Math.abs(delta) < 60) return;
+      if (delta < 0) nextMathQuestion();
+      else if (mathState.index > 0) {
+        mathState.index -= 1;
+        renderMathQuestion();
+      }
+    }, { passive: true });
+  }
+
+  function renderMathQuestion() {
+    const question = mathQuestions[mathState.index];
+    $("#math-question-number").textContent = `${mathState.index + 1} / ${mathQuestions.length}`;
+    $("#question-domain").textContent = question.domain;
+    $("#question-text").textContent = question.text;
+    $("#question-support").textContent = question.support;
+    $("#question-feedback").textContent = "";
+    $("#next-question").textContent = mathState.index === mathQuestions.length - 1 ? "Natijani ko‘rish" : "Keyingi savol";
+    $("#mark-review").classList.toggle("marked", mathState.review.has(mathState.index));
+    const answerList = $("#answer-list");
+    answerList.replaceChildren();
+    answerList.classList.toggle("elimination-mode", mathState.eliminationMode);
+
+    question.options.forEach((option, optionIndex) => {
+      const button = document.createElement("button");
+      const letter = document.createElement("span");
+      const text = document.createElement("b");
+      const eliminate = document.createElement("span");
+      button.type = "button";
+      button.className = "answer-option";
+      button.setAttribute("role", "radio");
+      button.setAttribute("aria-checked", String(mathState.answers[mathState.index] === optionIndex));
+      button.classList.toggle("selected", mathState.answers[mathState.index] === optionIndex);
+      button.classList.toggle("eliminated", mathState.eliminated[mathState.index].has(optionIndex));
+      letter.textContent = String.fromCharCode(65 + optionIndex);
+      text.textContent = option;
+      eliminate.className = "eliminate-button";
+      eliminate.textContent = "×";
+      eliminate.setAttribute("aria-label", `${option} variantini o‘chirish`);
+      eliminate.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const set = mathState.eliminated[mathState.index];
+        set.has(optionIndex) ? set.delete(optionIndex) : set.add(optionIndex);
+        renderMathQuestion();
+      });
+      button.addEventListener("click", () => {
+        if (mathState.eliminated[mathState.index].has(optionIndex)) return;
+        mathState.answers[mathState.index] = optionIndex;
+        renderMathQuestion();
+        renderQuestionNav();
+      });
+      button.append(letter, text, eliminate);
+      answerList.append(button);
+    });
+    renderQuestionNav();
+  }
+
+  function renderQuestionNav() {
+    const nav = $("#question-nav");
+    nav.replaceChildren();
+    mathQuestions.forEach((_, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = String(index + 1);
+      button.classList.toggle("active", index === mathState.index);
+      button.classList.toggle("answered", mathState.answers[index] !== null);
+      button.setAttribute("aria-label", `${index + 1}-savol`);
+      button.addEventListener("click", () => {
+        mathState.index = index;
+        renderMathQuestion();
+      });
+      nav.append(button);
+    });
+  }
+
+  function nextMathQuestion() {
+    if (mathState.answers[mathState.index] === null) {
+      $("#question-feedback").textContent = "Avval javobni tanlang.";
+      return;
+    }
+    if (mathState.index < mathQuestions.length - 1) {
+      mathState.index += 1;
+      renderMathQuestion();
+    } else {
+      finishMath();
+    }
+  }
+
+  function startMathTimer() {
+    window.clearInterval(mathState.timer);
+    mathState.timer = window.setInterval(() => {
+      mathState.seconds = Math.max(0, mathState.seconds - 1);
+      const minutes = Math.floor(mathState.seconds / 60);
+      const seconds = String(mathState.seconds % 60).padStart(2, "0");
+      $("#timer-value").textContent = `${minutes}:${seconds}`;
+      if (mathState.seconds === 0) {
+        window.clearInterval(mathState.timer);
+        finishMath();
+      }
+    }, 1000);
+  }
+
+  function finishMath() {
+    window.clearInterval(mathState.timer);
+    const correct = mathQuestions.filter((question, index) => mathState.answers[index] === question.answer).length;
+    const low = Math.min(780, 260 + Math.round((correct / mathQuestions.length) * 50) * 10);
+    const high = Math.min(800, low + 20);
+    $("#question-stage").hidden = true;
+    $("#question-nav").hidden = true;
+    $("#math-results").hidden = false;
+    $("#math-ai-analysis").hidden = true;
+    countTo($("#result-score"), low);
+    countTo($("#result-score-high"), high);
+
+    const mathDomainStats = {};
+    ["algebra", "advanced", "data", "geometry"].forEach((domain) => {
+      const related = mathQuestions.map((q, index) => ({ ...q, index })).filter((q) => q.key === domain);
+      const domainCorrect = related.filter((q) => mathState.answers[q.index] === q.answer).length;
+      const percent = related.length ? Math.round((domainCorrect / related.length) * 100) : 0;
+      mathDomainStats[domain] = percent;
+      const lbl = $(`#math-bar-label-${domain}`);
+      if (lbl) lbl.textContent = `${percent}%`;
+      window.setTimeout(() => {
+        const bar = $(`[data-domain-bar="${domain}"]`);
+        if (bar) bar.style.width = `${percent}%`;
+      }, 120);
+    });
+
+    const wrongIndices = mathQuestions
+      .map((q, idx) => (mathState.answers[idx] !== q.answer ? idx : -1))
+      .filter((idx) => idx !== -1);
+
+    const needleProgress = (high - 200) / 600;
+    $("#result-needle").style.transform = `rotate(${-72 + needleProgress * 144}deg)`;
+    renderErrorReview();
+    showToast("Math diagnostika yakunlandi");
+
+    const updated = saveStudyData({
+      mathScore: high,
+      mathDomainStats,
+      mathWrongIndices: wrongIndices,
+    });
+    const history = pushScoreSnapshot(updated);
+    saveStudyData({ scoreHistory: history });
+    renderRoadmapView();
+    refreshDashboardAndProgress();
+  }
+
+  async function runMathAiAnalysis() {
+    const data = readStudyData();
+    if (typeof data.mathScore !== "number") return;
+    const box = $("#math-ai-analysis");
+    box.hidden = false;
+    box.textContent = window.CompuAI.hasApiKey() ? "AI xatolarni tahlil qilmoqda…" : "Xatolar tahlili tayyorlanmoqda…";
+
+    const wrongQuestions = (data.mathWrongIndices || []).map((idx) => {
+      const q = mathQuestions[idx];
+      const userAns = mathState.answers[idx];
+      return {
+        domain: q.domain,
+        text: q.text,
+        userChoice: userAns === null ? "Belgilanmagan" : q.options[userAns],
+        correctChoice: q.options[q.answer],
+      };
+    });
+
+    const out = await window.CompuAI.analyzeMistakes({
+      section: "math",
+      score: data.mathScore,
+      domainStats: data.mathDomainStats || {},
+      wrongQuestions,
+    });
+    box.replaceChildren();
+    const h = document.createElement("h3");
+    h.textContent = out.usedAI ? "AI Math Tahlili" : "Tahlil xulosasi (Lokal)";
+    const p = document.createElement("p");
+    p.textContent = out.text;
+    box.append(h, p);
+  }
+
+  function countTo(element, target) {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      element.textContent = String(target);
+      return;
+    }
+    const start = performance.now();
+    const animate = (now) => {
+      const progress = Math.min(1, (now - start) / 700);
+      element.textContent = String(Math.round(target * (1 - (1 - progress) ** 3)));
+      if (progress < 1) requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
+  }
+
+  function resetMath() {
+    mathState.index = 0;
+    mathState.answers.fill(null);
+    mathState.eliminated = mathQuestions.map(() => new Set());
+    mathState.review.clear();
+    mathState.seconds = 1200;
+    $("#timer-value").textContent = "20:00";
+    $("#question-stage").hidden = false;
+    $("#question-nav").hidden = false;
+    $("#math-results").hidden = true;
+    $("#math-ai-analysis").hidden = true;
+    $("#error-review").replaceChildren();
+    $$("[data-domain-bar]").forEach((bar) => {
+      bar.style.width = "0";
+    });
+    renderMathQuestion();
+    startMathTimer();
+  }
+
+  function renderErrorReview() {
+    const review = $("#error-review");
+    review.replaceChildren();
+    mathQuestions.forEach((question, index) => {
+      if (mathState.answers[index] === question.answer) return;
+      const card = document.createElement("article");
+      const label = document.createElement("span");
+      const title = document.createElement("h3");
+      const copy = document.createElement("p");
+      card.className = "error-review-card";
+      label.className = "tag warning";
+      label.textContent = question.domain;
+      title.textContent = question.text;
+      const selected = mathState.answers[index];
+      copy.textContent = selected === null
+        ? `Javob berilmadi. To‘g‘ri: ${question.options[question.answer]}. ${question.explanation}`
+        : `Siz: ${question.options[selected]}. To‘g‘ri: ${question.options[question.answer]}. ${question.explanation}`;
+
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "button button-quiet";
+      addBtn.style.marginTop = "var(--space-3)";
+      addBtn.style.minHeight = "38px";
+      addBtn.textContent = "Xatolar daftariga qo‘shish";
+      addBtn.addEventListener("click", () => {
+        addMistakeEntry({
+          tag: question.domain,
+          title: question.text.slice(0, 80),
+          note: question.explanation,
+          section: "Math",
+        });
+        addBtn.disabled = true;
+        addBtn.textContent = "Qo‘shildi ✓";
+      });
+
+      card.append(label, title, copy, addBtn);
+      review.append(card);
+    });
+    if (!review.children.length) {
+      const message = document.createElement("p");
+      message.textContent = "Barcha savollarga to‘g‘ri javob berdingiz.";
+      review.append(message);
+    }
+  }
+
+  // ==================== SKILLS VIEW (SYNCED WITH ROADMAP) ====================
+  function initSkills() {
+    $("#ielts-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const input = $("#ielts-score");
+      const score = Number(input.value);
+      const error = $("#ielts-error");
+      error.textContent = "";
+      if (!input.value || score < 0 || score > 9 || score * 2 !== Math.round(score * 2)) {
+        error.textContent = "0–9 oralig‘ida, 0.5 qadamli ball kiriting.";
+        return;
+      }
+      await runEnglishIeltsRoadmap(score, readStudyData().englishTarget || 720);
+    });
+
+    $("#skills-launch-mock").addEventListener("click", openEnglishMockView);
+  }
+
+  function renderIeltsResult(score) {
+    const result = $("#ielts-result");
+    result.replaceChildren();
+    const eyebrow = document.createElement("p");
+    const title = document.createElement("h3");
+    const copy = document.createElement("p");
+    const focus = document.createElement("div");
+    eyebrow.className = "eyebrow";
+    focus.className = "result-focus";
+    const satEq = window.CompuAI.ieltsToSatRW(score);
+    eyebrow.textContent = `IELTS ${score.toFixed(1)} ≈ SAT R&W ${satEq}`;
+
+    let level;
+    let description;
+    let areas;
+    if (score < 5.5) {
+      level = "Foundation reja";
+      description = "Avval grammatik asoslar va qisqa matnlarda asosiy g‘oyani topishni mustahkamlang.";
+      areas = ["Sentence structure", "Core vocabulary", "Main idea"];
+    } else if (score < 7) {
+      level = "Intermediate reja";
+      description = "SAT formatiga moslashish, transitions va dalil savollariga urg‘u bering.";
+      areas = ["Transitions", "Evidence", "Punctuation"];
+    } else {
+      level = "Advanced reja";
+      description = "Qiyin inference savollari, rhetorical synthesis va vaqt boshqaruviga fokus qiling.";
+      areas = ["Inference", "Rhetorical synthesis", "Pacing"];
+    }
+    title.textContent = level;
+    copy.textContent = description;
+    areas.forEach((area) => {
+      const tag = document.createElement("span");
+      tag.textContent = area;
+      focus.append(tag);
+    });
+    const goBtn = document.createElement("button");
+    goBtn.type = "button";
+    goBtn.className = "button button-quiet";
+    goBtn.style.marginTop = "var(--space-5)";
+    goBtn.textContent = "Roadmapni ochish";
+    goBtn.addEventListener("click", () => {
+      saveStudyData({ roadmapSection: "english" });
+      renderRoadmapView();
+      navigate("roadmap");
+    });
+    result.append(eyebrow, title, copy, focus, goBtn);
+  }
+
+  function renderSkillsMockSummary(mockResult) {
+    if (!mockResult) return;
+    const result = $("#ielts-result");
+    result.replaceChildren();
+    const eyebrow = document.createElement("p");
+    eyebrow.className = "eyebrow";
+    eyebrow.textContent = "54 savolli Mock Test natijasi";
+    const title = document.createElement("h3");
+    title.textContent = `SAT R&W: ${mockResult.score} / 800`;
+    const copy = document.createElement("p");
+    copy.textContent = `54 ta savoldan ${mockResult.rawCorrect} tasi to‘g‘ri topildi.`;
+    const focus = document.createElement("div");
+    focus.className = "result-focus";
+    Object.entries(mockResult.domainStats || {}).forEach(([k, v]) => {
+      const span = document.createElement("span");
+      span.textContent = `${k}: ${v}%`;
+      focus.append(span);
+    });
+    result.append(eyebrow, title, copy, focus);
+  }
+
+  // ==================== STUDY TOOLS (MISTAKES, QUIZ, VOCAB) ====================
+  function initStudyTools() {
+    $("#add-mistake").addEventListener("click", () => {
+      const text = window.prompt("Xatoni qisqa yozing (120 belgigacha):");
+      if (!text || !text.trim()) return;
+      addMistakeEntry({
+        tag: "Shaxsiy",
+        title: text.trim().slice(0, 120),
+        note: "Keyingi mashqda bu xatoni qayta tekshiring.",
+        section: "SAT",
+      });
+    });
+
+    $("#add-word").addEventListener("click", () => {
+      const word = window.prompt("Yangi so‘zni kiriting (40 belgigacha):");
+      if (!word || !word.trim()) return;
+      const meaning = window.prompt("O‘zbekcha ma’nosini yozing (80 belgigacha):") || "Shaxsiy lug‘at so‘zi";
+      const data = readStudyData();
+      const customWords = [
+        {
+          word: word.trim().slice(0, 40),
+          pron: "shaxsiy so‘z",
+          meaning: meaning.trim().slice(0, 80),
+          example: "“Add your own SAT context sentence while practicing.”",
+        },
+        ...data.vocab.customWords,
+      ];
+      saveStudyData({ vocab: { ...data.vocab, customWords } });
+      activeVocabIndex = 0;
+      renderVocabulary();
+      showToast(`${word.trim().slice(0, 40)} lug‘atga qo‘shildi`);
+    });
+
+    $("#vocab-learned-btn").addEventListener("click", () => {
+      const allWords = getAllVocabWords();
+      const current = allWords[activeVocabIndex];
+      if (!current) return;
+      const data = readStudyData();
+      const learnedSet = new Set(data.vocab.learnedWords);
+      learnedSet.add(current.word);
+      saveStudyData({ vocab: { ...data.vocab, learnedWords: [...learnedSet] } });
+      activeVocabIndex = (activeVocabIndex + 1) % allWords.length;
+      renderVocabulary();
+      showToast(`${current.word} o‘rganildi`);
+    });
+
+    $("#quiz-next-btn").addEventListener("click", () => {
+      quizState.index += 1;
+      quizState.answered = false;
+      renderDailyQuiz();
+    });
+
+    $("#quiz-restart-btn").addEventListener("click", () => {
+      quizState.index = 0;
+      quizState.score = 0;
+      quizState.answered = false;
+      renderDailyQuiz();
+    });
+
+    renderMistakes();
+    renderDailyQuiz();
+    renderVocabulary();
+  }
+
+  function addMistakeEntry({ tag, title, note, section }) {
+    const data = readStudyData();
+    const entry = {
+      id: `m-${Date.now()}`,
+      tag: safeStoredString(tag, 32) || "SAT",
+      title: safeStoredString(title, 120),
+      note: safeStoredString(note, 200),
+      section: safeStoredString(section, 16) || "SAT",
+      date: new Intl.DateTimeFormat("uz-UZ", { day: "numeric", month: "short" }).format(new Date()),
+    };
+    saveStudyData({ mistakes: [entry, ...data.mistakes].slice(0, 60) });
+    renderMistakes();
+    showToast("Xato daftarga qo‘shildi");
+  }
+
+  function renderMistakes() {
+    const data = readStudyData();
+    const container = $("#mistake-list");
+    container.replaceChildren();
+    if (!data.mistakes.length) {
+      const empty = document.createElement("p");
+      empty.className = "helper-note";
+      empty.textContent = "Hozircha saqlangan xatolar yo‘q.";
+      container.append(empty);
+      return;
+    }
+    data.mistakes.forEach((m) => {
+      const card = document.createElement("article");
+      card.className = "solid-card mistake-card";
+      const head = document.createElement("div");
+      head.className = "mistake-card-head";
+      const tag = document.createElement("span");
+      tag.className = "tag warning";
+      tag.textContent = m.tag;
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "mistake-delete-btn";
+      del.textContent = "O‘chirish";
+      del.addEventListener("click", () => {
+        const latest = readStudyData();
+        saveStudyData({ mistakes: latest.mistakes.filter((item) => item.id !== m.id) });
+        renderMistakes();
+      });
+      head.append(tag, del);
+
+      const title = document.createElement("h3");
+      title.textContent = m.title;
+      const copy = document.createElement("p");
+      copy.textContent = m.note;
+      const meta = document.createElement("small");
+      meta.textContent = `${m.date} · ${m.section}`;
+      card.append(head, title, copy, meta);
+      container.append(card);
+    });
+  }
+
+  function renderDailyQuiz() {
+    const q = dailyQuizQuestions[quizState.index];
+    const optionsBox = $("#quiz-options");
+    const feedback = $("#quiz-feedback");
+    const nextBtn = $("#quiz-next-btn");
+    const restartBtn = $("#quiz-restart-btn");
+    optionsBox.replaceChildren();
+
+    if (!q) {
+      $("#quiz-counter").textContent = "Yakunlandi";
+      $("#quiz-score-badge").textContent = `Natija: ${quizState.score} / ${dailyQuizQuestions.length}`;
+      $("#quiz-question-text").textContent = `Kunlik quiz yakunlandi! Siz ${dailyQuizQuestions.length} ta savoldan ${quizState.score} tasiga to‘g‘ri javob berdingiz.`;
+      feedback.textContent = "";
+      nextBtn.hidden = true;
+      restartBtn.hidden = false;
+      if (quizState.score >= 4) burstConfetti();
+      return;
+    }
+
+    $("#quiz-counter").textContent = `Savol ${quizState.index + 1} / ${dailyQuizQuestions.length}`;
+    $("#quiz-score-badge").textContent = `Natija: ${quizState.score} / ${quizState.index}`;
+    $("#quiz-question-text").textContent = q.text;
+    feedback.textContent = "";
+    nextBtn.hidden = true;
+    restartBtn.hidden = true;
+
+    q.options.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const letter = document.createTextNode(`${String.fromCharCode(65 + idx)} `);
+      const span = document.createElement("span");
+      span.textContent = opt;
+      btn.append(letter, span);
+      btn.addEventListener("click", () => {
+        if (quizState.answered) return;
+        quizState.answered = true;
+        const isCorrect = idx === q.answer;
+        if (isCorrect) quizState.score += 1;
+        btn.classList.add(isCorrect ? "correct" : "wrong");
+        if (!isCorrect && optionsBox.children[q.answer]) {
+          optionsBox.children[q.answer].classList.add("correct");
+        }
+        feedback.textContent = `${isCorrect ? "To‘g‘ri!" : "Noto‘g‘ri."} ${q.explanation}`;
+        $("#quiz-score-badge").textContent = `Natija: ${quizState.score} / ${quizState.index + 1}`;
+        nextBtn.hidden = false;
+        nextBtn.textContent = quizState.index === dailyQuizQuestions.length - 1 ? "Natijani ko‘rish" : "Keyingi savol";
+      });
+      optionsBox.append(btn);
+    });
+  }
+
+  function getAllVocabWords() {
+    const data = readStudyData();
+    return [...data.vocab.customWords, ...defaultVocabList];
+  }
+
+  function renderVocabulary() {
+    const words = getAllVocabWords();
+    const data = readStudyData();
+    const learnedSet = new Set(data.vocab.learnedWords);
+    const current = words[activeVocabIndex] || words[0];
+
+    $("#vocab-word").textContent = current.word;
+    $("#vocab-pron").textContent = current.pron;
+    $("#vocab-meaning").textContent = current.meaning;
+    $("#vocab-example").textContent = current.example;
+    $("#vocab-learned-btn").textContent = learnedSet.has(current.word) ? "O‘rganilgan ✓ (Keyingi)" : "O‘rgandim";
+
+    const list = $("#vocab-queue-list");
+    list.replaceChildren();
+    words.forEach((item, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const span = document.createElement("span");
+      span.textContent = `${item.word}${learnedSet.has(item.word) ? " ✓" : ""}`;
+      const small = document.createElement("small");
+      small.textContent = item.meaning;
+      span.append(small);
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      use.setAttribute("href", "#i-chevron");
+      svg.append(use);
+      btn.append(span, svg);
+      btn.addEventListener("click", () => {
+        activeVocabIndex = idx;
+        renderVocabulary();
+      });
+      list.append(btn);
+    });
+  }
+
+  // ==================== AI SETTINGS & EXAM GOAL ====================
+  function initAiSettings() {
+    const providerSelect = $("#ai-provider-select");
+    const modelSelect = $("#ai-model-select");
+    const keyInput = $("#ai-api-key");
+    const statusTag = $("#ai-settings-status-tag");
+    const feedback = $("#ai-settings-feedback");
+
+    const populateModels = (provider, selectedModel) => {
+      modelSelect.replaceChildren();
+      (window.CompuAI.PROVIDER_MODELS[provider] || []).forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = m.label;
+        modelSelect.append(opt);
+      });
+      if (selectedModel) modelSelect.value = selectedModel;
+    };
+
+    const syncUi = () => {
+      const cfg = window.CompuAI.getConfig();
+      providerSelect.value = cfg.provider;
+      populateModels(cfg.provider, cfg.model);
+      keyInput.value = cfg.apiKey;
+      statusTag.textContent = cfg.apiKey ? "Ulangan" : "Kiritilmagan";
+    };
+
+    providerSelect.addEventListener("change", () => {
+      populateModels(providerSelect.value);
+    });
+
+    $("#ai-settings-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      feedback.textContent = "";
+      const saved = window.CompuAI.saveConfig({
+        provider: providerSelect.value,
+        model: modelSelect.value,
+        apiKey: keyInput.value,
+      });
+      statusTag.textContent = saved.apiKey ? "Saqlandi" : "Kiritilmagan";
+      renderRoadmapView();
+      showToast(saved.apiKey ? "AI sozlamalari saqlandi" : "AI kaliti tozalandi");
+    });
+
+    $("#ai-test-btn").addEventListener("click", async () => {
+      feedback.textContent = "Tekshirilmoqda…";
+      window.CompuAI.saveConfig({
+        provider: providerSelect.value,
+        model: modelSelect.value,
+        apiKey: keyInput.value,
+      });
+      try {
+        const reply = await window.CompuAI.testConnection();
+        feedback.style.color = "var(--color-primary-dark)";
+        feedback.textContent = `Ulanish muvaffaqiyatli: ${reply}`;
+        statusTag.textContent = "Faol";
+        renderRoadmapView();
+      } catch (err) {
+        feedback.style.color = "var(--color-error)";
+        feedback.textContent = err instanceof Error && err.message !== "NO_KEY"
+          ? err.message
+          : "Avval API kalitini kiriting.";
+      }
+    });
+
+    $("#ai-clear-btn").addEventListener("click", () => {
+      window.CompuAI.clearConfig();
+      keyInput.value = "";
+      feedback.textContent = "";
+      statusTag.textContent = "Kiritilmagan";
+      renderRoadmapView();
+      showToast("AI kaliti o‘chirildi");
+    });
+
+    $("#exam-goal-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const dateVal = $("#exam-date-input").value;
+      const targetVal = Math.max(800, Math.min(1600, Number($("#exam-target-input").value) || 1450));
+      saveStudyData({
+        ...(dateVal && /^\d{4}-\d{2}-\d{2}$/.test(dateVal) ? { examDate: dateVal } : {}),
+        examTarget: targetVal,
+      });
+      refreshDashboardAndProgress();
+      showToast("Imtihon maqsadi yangilandi");
+    });
+
+    syncUi();
+  }
+
+  // ==================== DATA CONTROLS & IMPORT/EXPORT ====================
+  function initDataControls() {
+    $("#transparency-toggle").addEventListener("change", (event) => {
+      document.documentElement.dataset.reducedTransparency = String(event.target.checked);
+      localStorage.setItem("compusat_transparency", String(event.target.checked));
+    });
+    const savedTransparency = localStorage.getItem("compusat_transparency") === "true";
+    $("#transparency-toggle").checked = savedTransparency;
+    document.documentElement.dataset.reducedTransparency = String(savedTransparency);
+
+    $("#logout-button").addEventListener("click", () => {
+      window.CompuAuth.logOut();
+      currentUser = null;
+      $("#app-shell").hidden = true;
+      $("#auth-screen").hidden = false;
+      $("#auth-form").reset();
+      $("#boy-wrap").classList.remove("success", "wrong", "password-focus");
+      showToast("Sessiya yakunlandi");
+    });
+
+    $("#export-data").addEventListener("click", () => {
+      const data = {
+        version: 2,
+        profile: {
+          name: safeStoredString(currentUser?.name, 60),
+          email: safeStoredString(currentUser?.email, 120),
+        },
+        study: readStudyData(),
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "compusat-data.json";
+      link.click();
+      URL.revokeObjectURL(link.href);
+      showToast("Ma’lumotlar eksport qilindi");
+    });
+
+    $("#import-data").addEventListener("change", async (event) => {
+      const file = event.target.files?.[0];
+      event.target.value = "";
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        showToast("Fayl 2 MB dan katta");
+        return;
+      }
+      try {
+        const parsed = JSON.parse(await file.text());
+        const validated = validateImport(parsed);
+        const merged = { ...defaultStudyState(), ...validated.study };
+        localStorage.setItem(STUDY_STORAGE_KEY, JSON.stringify(merged));
+        restoreStudyData();
+        renderRoadmapView();
+        renderMistakes();
+        renderVocabulary();
+        refreshDashboardAndProgress();
+        showToast("Ma’lumotlar xavfsiz import qilindi");
+      } catch {
+        showToast("JSON formati yoki sxemasi noto‘g‘ri");
+      }
+    });
+  }
+
+  function validateImport(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid");
+    assertKnownKeys(value, ["version", "profile", "study"]);
+    if (value.version !== 1 && value.version !== 2) throw new Error("invalid");
+    if (!value.profile || typeof value.profile !== "object" || Array.isArray(value.profile)) throw new Error("invalid");
+    assertKnownKeys(value.profile, ["name", "email"]);
+    if (typeof value.profile.name !== "string" || value.profile.name.length > 60) throw new Error("invalid");
+    if (typeof value.profile.email !== "string" || value.profile.email.length > 120) throw new Error("invalid");
+    if (!value.study || typeof value.study !== "object" || Array.isArray(value.study)) throw new Error("invalid");
+
+    const allowedStudyKeys = [
+      "tasks",
+      "ieltsScore",
+      "englishTarget",
+      "englishMockResult",
+      "englishMockProgress",
+      "mathScore",
+      "mathTarget",
+      "mathDomainStats",
+      "mathWrongIndices",
+      "roadmapSection",
+      "englishPath",
+      "roadmaps",
+      "examDate",
+      "examTarget",
+      "scoreHistory",
+      "mistakes",
+      "vocab",
+      "activeDays",
+    ];
+    assertKnownKeys(value.study, allowedStudyKeys);
+
+    if (value.study.tasks !== undefined && (!Array.isArray(value.study.tasks) || value.study.tasks.length > 20 ||
+      value.study.tasks.some((item) => typeof item !== "boolean"))) {
+      throw new Error("invalid");
+    }
+    if (value.study.ieltsScore !== undefined && value.study.ieltsScore !== null &&
+      (typeof value.study.ieltsScore !== "number" || value.study.ieltsScore < 0 || value.study.ieltsScore > 9)) {
+      throw new Error("invalid");
+    }
+    if (value.study.mathScore !== undefined && value.study.mathScore !== null &&
+      (typeof value.study.mathScore !== "number" || value.study.mathScore < 200 || value.study.mathScore > 800)) {
+      throw new Error("invalid");
+    }
+    return value;
+  }
+
+  function assertKnownKeys(value, keys) {
+    if (Object.keys(value).some((key) => !keys.includes(key))) throw new Error("unknown key");
+  }
+
+  function restoreStudyData() {
+    const data = readStudyData();
+    $("#exam-date-input").value = data.examDate;
+    $("#exam-target-input").value = String(data.examTarget);
+
+    if (typeof data.ieltsScore === "number") {
+      $("#ielts-score").value = String(data.ieltsScore);
+      $("#roadmap-ielts-score").value = String(data.ieltsScore);
+      renderIeltsResult(data.ieltsScore);
+    } else if (data.englishMockResult) {
+      renderSkillsMockSummary(data.englishMockResult);
+    }
+    renderRoadmapView();
+    refreshDashboardAndProgress();
+  }
+
+  function burstConfetti() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const canvas = $("#confetti");
+    const context = canvas.getContext("2d");
+    const scale = window.devicePixelRatio || 1;
+    canvas.width = window.innerWidth * scale;
+    canvas.height = window.innerHeight * scale;
+    context.scale(scale, scale);
+    const styles = getComputedStyle(document.documentElement);
+    const colors = [
+      styles.getPropertyValue("--color-primary").trim(),
+      styles.getPropertyValue("--color-accent").trim(),
+      styles.getPropertyValue("--color-white").trim(),
+    ];
+    const pieces = Array.from({ length: 42 }, () => ({
+      x: window.innerWidth / 2,
+      y: window.innerHeight * 0.35,
+      vx: (Math.random() - 0.5) * 12,
+      vy: Math.random() * -10 - 4,
+      size: Math.random() * 6 + 4,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rotation: Math.random() * Math.PI,
+    }));
+    let frame = 0;
+    const draw = () => {
+      context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      pieces.forEach((piece) => {
+        piece.vy += 0.35;
+        piece.x += piece.vx;
+        piece.y += piece.vy;
+        piece.rotation += 0.12;
+        context.save();
+        context.translate(piece.x, piece.y);
+        context.rotate(piece.rotation);
+        context.fillStyle = piece.color;
+        context.fillRect(-piece.size / 2, -piece.size / 2, piece.size, piece.size * 0.65);
+        context.restore();
+      });
+      frame += 1;
+      if (frame < 85) requestAnimationFrame(draw);
+      else context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    };
+    requestAnimationFrame(draw);
+  }
+
+  function showToast(message) {
+    const toast = $("#toast");
+    $("span", toast).textContent = String(message).slice(0, 140);
+    toast.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      toast.hidden = true;
+    }, 2800);
+  }
+})();

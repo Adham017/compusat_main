@@ -1,0 +1,10 @@
+{
+  "description": "Helps IELTS learners prepare with a personalized study roadmap, math diagnostics, quizzes, vocabulary practice, mistake tracking, and progress insights.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

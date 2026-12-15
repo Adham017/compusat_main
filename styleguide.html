@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="uz" class="styleguide">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <title>CompuSAT Design System</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="styleguide">
+    <main>
+      <header>
+        <p class="eyebrow">CompuSAT</p>
+        <h1>Design system</h1>
+        <p>Tokenlar va komponentlarning yorug‘ mavzudagi ko‘rinishi. Pastda tungi mavzu namunasi ham mavjud.</p>
+      </header>
+
+      <section class="style-section">
+        <h2>Ranglar</h2>
+        <div class="swatch-grid">
+          <article class="swatch"><div class="swatch-color swatch-base"></div><b>Base</b><p>#F6FBF7</p></article>
+          <article class="swatch"><div class="swatch-color swatch-text"></div><b>Text</b><p>#11231A</p></article>
+          <article class="swatch"><div class="swatch-color swatch-primary"></div><b>Primary</b><p>#16A34A</p></article>
+          <article class="swatch"><div class="swatch-color swatch-soft"></div><b>Primary soft</b><p>#DCFCE7</p></article>
+          <article class="swatch"><div class="swatch-color swatch-accent"></div><b>Accent</b><p>#84CC16</p></article>
+          <article class="swatch"><div class="swatch-color swatch-error"></div><b>Error</b><p>#DC2626</p></article>
+        </div>
+      </section>
+
+      <section class="style-section">
+        <h2>Tipografiya</h2>
+        <p class="type-sample type-12">12 — Micro label</p>
+        <p class="type-sample type-14">14 — Supporting label</p>
+        <p class="type-sample type-16">16 — Body text</p>
+        <p class="type-sample type-20">20 — Card heading</p>
+        <p class="type-sample type-24">24 — Section heading</p>
+        <p class="type-sample type-32">32 — Screen title</p>
+        <p class="type-sample type-44">44 — Auth headline</p>
+        <p class="type-sample type-60">60 — Display metric</p>
+      </section>
+
+      <section class="style-section">
+        <h2>Spacing, radius va depth</h2>
+        <div class="token-row">
+          <i class="space-token s1"></i><i class="space-token s2"></i><i class="space-token s3"></i>
+          <i class="space-token s4"></i><i class="space-token s5"></i><i class="space-token s6"></i>
+          <i class="space-token s8"></i><i class="space-token s10"></i><i class="space-token s12"></i><i class="space-token s16"></i>
+        </div>
+        <div class="component-grid token-examples">
+          <article class="component-sample radius-12">Radius 12</article>
+          <article class="component-sample radius-20">Radius 20</article>
+          <article class="component-sample radius-28">Radius 28</article>
+          <article class="component-sample radius-pill">Radius pill</article>
+          <article class="component-sample shadow-soft">Glass soft</article>
+          <article class="component-sample shadow-lift">Glass lift</article>
+        </div>
+      </section>
+
+      <section class="style-section">
+        <h2>Komponentlar</h2>
+        <div class="component-grid">
+          <article class="component-sample"><p class="eyebrow">Tugmalar</p><button class="button button-primary" type="button">Asosiy amal</button></article>
+          <article class="component-sample"><p class="eyebrow">Ikkinchi amal</p><button class="button button-quiet" type="button">Bekor qilish</button></article>
+          <article class="component-sample"><label class="field"><span>Input</span><input type="text" placeholder="Qiymat kiriting" /></label></article>
+          <article class="component-sample glass"><p class="eyebrow">Glass</p><h3>Shaffof panel</h3><p>Faqat asosiy qatlamlarda ishlatiladi.</p></article>
+          <article class="component-sample solid-card"><p class="eyebrow">Solid</p><h3>O‘qish kartasi</h3><p>Kontent uchun sokin, qattiq sirt.</p></article>
+          <article class="component-sample"><span class="tag">Algebra</span><span class="tag warning">Review</span></article>
+          <article class="component-sample"><div class="toast-demo"><span class="tag">Toast</span><b>Vazifa bajarildi</b></div></article>
+          <article class="component-sample"><div class="skeleton-demo"></div><div class="skeleton-demo short"></div></article>
+          <article class="component-sample"><svg class="empty-illustration" viewBox="0 0 180 120" aria-hidden="true"><path d="M25 95c25-42 47-64 70-66 20-2 34 15 60 58" /><circle cx="95" cy="29" r="9" /><path d="M25 95h130M54 72l14 8 18-26" /></svg><b>Empty state</b></article>
+        </div>
+      </section>
+
+      <section class="style-section theme-dark">
+        <div class="component-sample">
+          <p class="eyebrow">Dark theme</p>
+          <h2>Tungi ko‘rinish</h2>
+          <p>Matn va boshqaruvlar qorong‘i shisha yuzasida AA kontrastni saqlaydi.</p>
+          <button class="button button-primary" type="button">Davom etish</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
