@@ -2368,8 +2368,13 @@ dialog::backdrop {
 
 .inline-fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: var(--space-4);
+}
+
+.inline-fields .field,
+.inline-fields input {
+  min-width: 0;
 }
 
 .field select {
@@ -2635,14 +2640,32 @@ dialog::backdrop {
 
 .settings-column {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-content: start;
+  min-width: 0;
+}
+
+.settings-column > *,
+.ai-settings-card > *,
+.ai-settings-card .field {
+  min-width: 0;
 }
 
 .ai-settings-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   padding: var(--space-6);
+}
+
+.ai-settings-card .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ai-settings-card .field select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ai-settings-card .helper-note {
