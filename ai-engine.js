@@ -5,8 +5,10 @@
 
   const PROVIDER_MODELS = {
     gemini: [
-      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash (Tavsiya etiladi)" },
-      { id: "gemini-2.0-flash", label: "Gemini 2.0 Flash" },
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (Tavsiya etiladi)" },
+      { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },
+      { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
+      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
     ],
     openai: [
       { id: "gpt-4o-mini", label: "GPT-4o mini (Tavsiya etiladi)" },
@@ -76,6 +78,19 @@
     return 600;
   }
 
+  function formatApiError(rawText, fallback) {
+    const text = String(rawText || "").trim();
+    if (!text) return fallback;
+    try {
+      const parsed = JSON.parse(text);
+      const message = parsed?.error?.message;
+      if (typeof message === "string" && message.trim()) return message.trim().slice(0, 220);
+    } catch {
+      // Not JSON — fall through to the raw text.
+    }
+    return text.slice(0, 220);
+  }
+
   async function callProviderRaw({ prompt, expectJson = false }) {
     const { provider, model, apiKey } = getConfig();
     if (!apiKey) {
@@ -98,7 +113,7 @@
       });
       if (!response.ok) {
         const errText = await response.text().catch(() => "");
-        throw new Error(`Gemini API xatosi (${response.status}): ${errText.slice(0, 140)}`);
+        throw new Error(`Gemini API xatosi (${response.status}): ${formatApiError(errText, "Noma’lum xato")}`);
       }
       const data = await response.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -128,7 +143,7 @@
     });
     if (!response.ok) {
       const errText = await response.text().catch(() => "");
-      throw new Error(`OpenAI API xatosi (${response.status}): ${errText.slice(0, 140)}`);
+      throw new Error(`OpenAI API xatosi (${response.status}): ${formatApiError(errText, "Noma’lum xato")}`);
     }
     const data = await response.json();
     const text = data?.choices?.[0]?.message?.content;
