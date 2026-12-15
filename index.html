@@ -9,6 +9,7 @@
     />
     <meta name="referrer" content="no-referrer" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="google-oauth-client-id" content="" />
     <meta
       name="description"
       content="CompuSAT — SAT tayyorgarligi uchun xavfsiz, shaxsiy o‘quv ilovasi."
@@ -101,6 +102,23 @@
         <symbol id="i-upload" viewBox="0 0 24 24">
           <path d="M12 16V3M7 8l5-5 5 5M4 15v5h16v-5" />
         </symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24">
+          <path d="m4 20 4.5-1 10-10a2.12 2.12 0 0 0-3-3l-10 10Z" />
+          <path d="m13.5 7.5 3 3M4 20l1-4.5" />
+        </symbol>
+        <symbol id="i-ruler" viewBox="0 0 24 24">
+          <path d="M3 16 16 3l5 5L8 21Z" />
+          <path d="m7 12 2 2M10 9l2 2M13 6l2 2" />
+        </symbol>
+        <symbol id="i-target" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="12" cy="12" r="1" />
+        </symbol>
+        <symbol id="i-cap" viewBox="0 0 24 24">
+          <path d="m2 9 10-5 10 5-10 5Z" />
+          <path d="M6 11.5V17c3 2 9 2 12 0v-5.5M22 9v6" />
+        </symbol>
       </defs>
     </svg>
 
@@ -113,6 +131,20 @@
     </div>
 
     <section class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
+      <div class="auth-floaters" aria-hidden="true">
+        <span class="auth-floater f1"><svg><use href="#i-cap"></use></svg></span>
+        <span class="auth-floater f2"><svg><use href="#i-calculator"></use></svg></span>
+        <span class="auth-floater f3"><svg><use href="#i-pencil"></use></svg></span>
+        <span class="auth-floater f4"><svg><use href="#i-book"></use></svg></span>
+        <span class="auth-floater f5"><svg><use href="#i-target"></use></svg></span>
+        <span class="auth-floater f6"><svg><use href="#i-chart"></use></svg></span>
+        <span class="auth-floater f7"><svg><use href="#i-ruler"></use></svg></span>
+        <span class="auth-floater f8 auth-floater-token">π</span>
+        <span class="auth-floater f9 auth-floater-token">√x</span>
+        <span class="auth-floater f10 auth-floater-token">SAT</span>
+        <span class="auth-floater f11 auth-floater-token">x²</span>
+        <span class="auth-floater f12"><svg><use href="#i-spark"></use></svg></span>
+      </div>
       <div class="auth-layout">
         <div class="auth-intro">
           <a class="brand" href="index.html" aria-label="CompuSAT bosh sahifasi">
@@ -128,61 +160,6 @@
         </div>
 
         <div class="auth-stage">
-          <div class="boy-wrap" id="boy-wrap" aria-label="Yashil hudili do‘stona bola">
-            <svg class="boy" viewBox="0 0 280 440" role="img" aria-hidden="true">
-              <g class="boy-shadow"><ellipse cx="140" cy="420" rx="86" ry="14" /></g>
-              <g class="boy-legs">
-                <path class="jeans-shade" d="M99 287h43l-7 116H88Z" />
-                <path class="jeans" d="M142 287h41l14 116h-49Z" />
-                <path class="shoe" d="M85 396h52v21H73c0-10 4-17 12-21Z" />
-                <path class="shoe" d="M149 396h49c9 4 13 11 12 21h-61Z" />
-                <path class="sole" d="M73 413h64M149 413h61" />
-              </g>
-              <g class="boy-body">
-                <path class="hood-shadow" d="M82 171c8-29 32-44 59-44s52 15 60 44l-15 127H94Z" />
-                <path class="hoodie" d="M93 165c10-23 27-34 48-34s39 11 49 34l-8 126H99Z" />
-                <path class="hood-detail" d="M116 139c3 18 47 18 51 0M131 155l-5 49M153 155l5 49" />
-                <circle class="hood-tip" cx="126" cy="204" r="4" />
-                <circle class="hood-tip" cx="158" cy="204" r="4" />
-              </g>
-              <g class="boy-neck"><path class="skin-shade" d="M123 123h37v28c-9 9-27 9-37 0Z" /></g>
-              <g class="boy-head">
-                <path class="ear" d="M91 80c-13-2-17 23-2 28l10-4-2-22Z" />
-                <path class="ear" d="M190 80c13-2 17 23 2 28l-10-4 2-22Z" />
-                <path class="skin" d="M96 67c3-37 28-51 48-51 31 0 48 21 46 59l-5 39c-9 25-28 36-44 36-20 0-39-16-45-40Z" />
-                <g class="boy-hair">
-                  <path d="M96 76C83 43 105 7 144 7c34 0 57 23 47 66l-10-18c-26 5-49-2-63-13-3 14-10 25-22 34Z" />
-                  <path d="M111 42c17 8 43 12 70 5" />
-                </g>
-                <g class="boy-brows">
-                  <path d="M111 79c7-5 14-5 21-1M153 78c7-4 14-3 20 2" />
-                </g>
-                <g class="boy-eyes">
-                  <ellipse cx="122" cy="91" rx="5" ry="6" />
-                  <ellipse cx="163" cy="91" rx="5" ry="6" />
-                  <circle class="eye-light" cx="124" cy="89" r="1.5" />
-                  <circle class="eye-light" cx="165" cy="89" r="1.5" />
-                </g>
-                <path class="nose" d="M142 91l-3 13 7 1" />
-                <g class="boy-mouth">
-                  <path class="mouth-neutral" d="M129 119c9 4 18 4 27 0" />
-                  <path class="mouth-smile" d="M127 116c10 13 24 13 32 0" />
-                </g>
-              </g>
-              <g class="boy-arms boy-arms-crossed">
-                <path class="hoodie" d="M96 174c-25 7-35 35-26 66l17 38 25-13-17-47 31 24 17-24Z" />
-                <path class="skin" d="M105 253c19-7 40-13 58-12 12 1 11 17 0 19l-49 14Z" />
-                <path class="hood-shadow" d="M185 174c25 7 35 35 26 66l-17 38-25-13 17-47-31 24-17-24Z" />
-                <path class="skin" d="M177 253c-19-7-40-13-58-12-12 1-11 17 0 19l49 14Z" />
-              </g>
-              <g class="boy-arms boy-arms-success">
-                <path class="hoodie" d="M101 173c-22 12-27 42-19 75l20 38 24-14-17-37 11-42Z" />
-                <path class="hood-shadow" d="M183 174c19 4 28 20 26 45l-11 45-28-8 13-38-20-23Z" />
-                <path class="skin" d="M194 183c8-15 15-30 19-42 3-9 17-6 15 4l-5 20 10-4c8-3 13 8 6 13l-22 18Z" />
-              </g>
-            </svg>
-          </div>
-
           <div class="auth-card glass spotlight" id="auth-card">
             <div class="segmented" role="tablist" aria-label="Hisob turi">
               <span class="segment-slider" aria-hidden="true"></span>
@@ -200,6 +177,16 @@
               <p id="auth-form-copy">Rejangiz va natijalaringiz shu qurilmada kutmoqda.</p>
             </div>
 
+            <button class="button auth-google" type="button" id="google-auth-button">
+              <svg class="google-g" viewBox="0 0 18 18" aria-hidden="true">
+                <path fill="#4285F4" d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615Z" />
+                <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18Z" />
+                <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z" />
+                <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z" />
+              </svg>
+              <span id="google-auth-label">Google bilan davom etish</span>
+            </button>
+            <div class="auth-divider" aria-hidden="true"><span>yoki</span></div>
             <form id="auth-form" novalidate>
               <label class="field signup-only" hidden>
                 <span>Ismingiz</span>

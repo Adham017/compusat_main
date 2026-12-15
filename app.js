@@ -78,7 +78,10 @@
 
   document.addEventListener("DOMContentLoaded", init);
 
+  const GOOGLE_AUTH_MESSAGE = "compusat-google-auth";
+
   function init() {
+    if (handleGoogleRedirect()) return;
     detectCapabilities();
     initTheme();
     initPointerEffects();
@@ -451,7 +454,6 @@
             const direction = index % 2 === 0 ? 1 : -1;
             blob.style.translate = `${offsetX * direction}px ${offsetY * direction}px`;
           });
-          updateBoyGaze(lastPointer.x, lastPointer.y);
         }
       });
     }, { passive: true });
@@ -476,24 +478,55 @@
     });
   }
 
-  function updateBoyGaze(pointerX, pointerY) {
-    const boyWrap = $("#boy-wrap");
-    const auth = $("#auth-screen");
-    if (!boyWrap || auth.hidden || boyWrap.classList.contains("password-focus")) return;
-    const head = $(".boy-head", boyWrap);
-    const eyes = $(".boy-eyes", boyWrap);
-    const bounds = boyWrap.getBoundingClientRect();
-    const x = Math.max(-1, Math.min(1, (pointerX - (bounds.left + bounds.width / 2)) / window.innerWidth));
-    const y = Math.max(-1, Math.min(1, (pointerY - (bounds.top + bounds.height / 3)) / window.innerHeight));
-    head.style.transform = `rotate(${x * 4}deg) translate(${x * 3}px, ${y * 3}px)`;
-    eyes.style.transform = `translate(${x * 4}px, ${y * 2}px)`;
+  function handleGoogleRedirect() {
+    if (!window.opener || !window.location.hash) return false;
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const credential = params.get("id_token");
+    const error = params.get("error");
+    if (!credential && !error) return false;
+    window.opener.postMessage(
+      {
+        type: GOOGLE_AUTH_MESSAGE,
+        credential,
+        error: error || "",
+        state: params.get("state") || "",
+      },
+      window.location.origin,
+    );
+    window.close();
+    return true;
+  }
+
+  function googleClientId() {
+    const meta = document.querySelector('meta[name="google-oauth-client-id"]');
+    return meta ? meta.content.trim() : "";
+  }
+
+  function decodeGoogleCredential(credential) {
+    const parts = String(credential || "").split(".");
+    if (parts.length < 2) return null;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    try {
+      const binary = atob(padded);
+      const json = decodeURIComponent(
+        Array.from(binary, (character) => `%${character.charCodeAt(0).toString(16).padStart(2, "0")}`).join(""),
+      );
+      return JSON.parse(json);
+    } catch {
+      return null;
+    }
   }
 
   function initAuth() {
     const card = $("#auth-card");
     const form = $("#auth-form");
-    const boy = $("#boy-wrap");
+    const googleButton = $("#google-auth-button");
+    const googleLabel = $("#google-auth-label");
     let mode = "login";
+    let googlePopup = null;
+    let googlePoll = null;
+    let googleState = "";
 
     $$("[data-auth-tab]").forEach((tab) => {
       tab.addEventListener("click", () => {
@@ -513,9 +546,106 @@
           ? "Rejangiz shu qurilmada xavfsiz saqlanadi."
           : "Rejangiz va natijalaringiz shu qurilmada kutmoqda.";
         $(".auth-submit").textContent = signup ? "Profil yaratish" : "Kirish";
+        if (googleLabel) {
+          googleLabel.textContent = signup ? "Google bilan ro‘yxatdan o‘tish" : "Google bilan davom etish";
+        }
         $("#auth-password").autocomplete = signup ? "new-password" : "current-password";
         clearAuthErrors();
       });
+    });
+
+    function stopGooglePolling() {
+      if (googlePoll) {
+        window.clearInterval(googlePoll);
+        googlePoll = null;
+      }
+      googlePopup = null;
+    }
+
+    googleButton.addEventListener("click", () => {
+      clearAuthErrors();
+      const clientId = googleClientId();
+      if (!clientId) {
+        $("#auth-status").textContent =
+          "Google orqali kirish hozircha sozlanmagan. Google OAuth Client ID qo‘shilishi kerak.";
+        return;
+      }
+      const redirectUri = `${window.location.origin}${window.location.pathname}`;
+      googleState = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const params = new URLSearchParams({
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        response_type: "id_token",
+        scope: "openid email profile",
+        state: googleState,
+        nonce: googleState,
+        prompt: "select_account",
+      });
+      googlePopup = window.open(
+        `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+        "compusat-google-auth",
+        "popup=yes,width=520,height=680",
+      );
+      if (!googlePopup) {
+        $("#auth-status").textContent = "Brauzer popup oynasini blokladi. Iltimos, ruxsat bering.";
+        return;
+      }
+      if (googlePoll) window.clearInterval(googlePoll);
+      googlePoll = window.setInterval(() => {
+        if (!googlePopup || !googlePopup.closed) return;
+        stopGooglePolling();
+        if (!$("#auth-status").textContent) {
+          $("#auth-status").textContent = "Google oynasi yopildi.";
+        }
+      }, 700);
+    });
+
+    window.addEventListener("message", async (event) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (!data || data.type !== GOOGLE_AUTH_MESSAGE) return;
+      stopGooglePolling();
+      if (data.state && googleState && data.state !== googleState) {
+        $("#auth-status").textContent = "Google javobi mos kelmadi. Qayta urinib ko‘ring.";
+        return;
+      }
+      if (data.error) {
+        $("#auth-status").textContent =
+          data.error === "access_denied"
+            ? "Google orqali kirish bekor qilindi."
+            : "Google orqali kirishda xato yuz berdi.";
+        return;
+      }
+      const payload = decodeGoogleCredential(data.credential);
+      const clientId = googleClientId();
+      const validIssuer =
+        payload && (payload.iss === "accounts.google.com" || payload.iss === "https://accounts.google.com");
+      if (
+        !payload ||
+        !payload.email ||
+        !validIssuer ||
+        payload.aud !== clientId ||
+        Number(payload.exp) * 1000 < Date.now()
+      ) {
+        $("#auth-status").textContent = "Google tokenini tekshirib bo‘lmadi. Qayta urinib ko‘ring.";
+        return;
+      }
+      if (payload.email_verified === false || payload.email_verified === "false") {
+        $("#auth-status").textContent = "Google email manzili tasdiqlanmagan.";
+        return;
+      }
+      try {
+        const profile = await window.CompuAuth.signInWithGoogle({
+          name: payload.name,
+          email: payload.email,
+          googleSub: payload.sub,
+        });
+        $("#auth-status").textContent = "Muvaffaqiyatli. Rejangiz ochilmoqda…";
+        window.setTimeout(() => enterApp(profile, true), 500);
+      } catch (error) {
+        $("#auth-status").textContent =
+          error instanceof Error ? error.message : "Google orqali kirishda xato yuz berdi.";
+      }
     });
 
     $$(".password-toggle").forEach((button) => {
@@ -528,17 +658,6 @@
         const useEl = $("use", button);
         if (useEl) useEl.setAttribute("href", showing ? "#i-eye" : "#i-eye-off");
       });
-    });
-
-    $$("#auth-password, #auth-confirm").forEach((input) => {
-      input.addEventListener("focus", () => {
-        const head = $(".boy-head", boy);
-        const eyes = $(".boy-eyes", boy);
-        head.style.transform = "";
-        eyes.style.transform = "";
-        boy.classList.add("password-focus");
-      });
-      input.addEventListener("blur", () => boy.classList.remove("password-focus"));
     });
 
     $("#auth-password").addEventListener("input", (event) => {
@@ -569,14 +688,9 @@
         const profile = mode === "signup"
           ? await window.CompuAuth.signUp(values)
           : await window.CompuAuth.logIn(values);
-        boy.classList.remove("password-focus", "wrong");
-        boy.classList.add("success");
         $("#auth-status").textContent = "Muvaffaqiyatli. Rejangiz ochilmoqda…";
         window.setTimeout(() => enterApp(profile, true), 650);
       } catch (error) {
-        boy.classList.remove("wrong");
-        void boy.offsetWidth;
-        boy.classList.add("wrong");
         $("#auth-status").textContent = error instanceof Error ? error.message : "Kirishda xato yuz berdi.";
       } finally {
         submit.disabled = false;
@@ -586,7 +700,6 @@
 
     $("#guest-button").addEventListener("click", () => {
       const profile = window.CompuAuth.continueAsGuest();
-      boy.classList.add("success");
       window.setTimeout(() => enterApp(profile, true), 450);
     });
   }
@@ -2781,7 +2894,6 @@
       $("#app-shell").hidden = true;
       $("#auth-screen").hidden = false;
       $("#auth-form").reset();
-      $("#boy-wrap").classList.remove("success", "wrong", "password-focus");
       showToast("Sessiya yakunlandi");
     });
 

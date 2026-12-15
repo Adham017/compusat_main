@@ -16,7 +16,8 @@ CompuSAT is a static, local-first study application. This document describes the
 - `index.html` and `styleguide.html` carry `robots: noindex, nofollow` meta tags so the pages are not indexed even when deployed as plain static files without the Vite build step.
 - The application has no third-party scripts, fonts, analytics, CDNs, API keys, or embedded secrets.
 - External calculator links open with `target="_blank"` and `rel="noopener noreferrer"`.
-- Authentication logic is isolated behind `CompuAuth.signUp`, `CompuAuth.logIn`, `CompuAuth.logOut`, and `CompuAuth.currentUser`.
+- Optional Google sign-in stays disabled until a Google OAuth Client ID is placed in the `google-oauth-client-id` meta tag. When configured, the button opens Google's OAuth screen in a popup, validates the returned ID token's issuer, audience, expiry, and email-verified claim, and stores only the local profile name/email.
+- Authentication logic is isolated behind `CompuAuth.signUp`, `CompuAuth.logIn`, `CompuAuth.signInWithGoogle`, `CompuAuth.logOut`, and `CompuAuth.currentUser`.
 
 ## What is not covered
 
@@ -26,6 +27,8 @@ CompuSAT is a static, local-first study application. This document describes the
 - Local progressive delays discourage casual guessing but are not a substitute for server-side rate limiting.
 - Local data (including any saved AI API key) is not encrypted at rest beyond browser/platform storage protections.
 - The local session flag lives in `sessionStorage`/`localStorage` and can be edited by anyone with access to the browser profile; authentication is a local profile convenience, not a server-verified boundary.
+- Google ID tokens are decoded in the browser and their basic claims are checked, but their cryptographic signature is not verified by a backend. If Google sign-in becomes a real trust boundary, verify the ID token server-side before issuing a session.
+- The configured Google OAuth redirect URI must match the deployed origin/path exactly in Google Cloud Console (for example `https://compusat-main.vercel.app/`).
 - Clearing site data removes the profile and study history. There is no remote recovery.
 - This implementation must not be used to store sensitive real-world student records on a server without a proper backend security review.
 

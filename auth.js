@@ -154,6 +154,25 @@
     return setSession(profile);
   }
 
+  async function signInWithGoogle({ name, email, googleSub }) {
+    const safeName = String(name || "").trim().slice(0, 60);
+    const safeEmail = normalizeEmail(email);
+    if (!safeEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(safeEmail)) {
+      throw new Error("Google hisobidan email manzilini olib bo‘lmadi.");
+    }
+    const existing = await storeRequest("get", safeEmail);
+    const profile = {
+      ...(existing || {}),
+      name: safeName || (existing && existing.name) || safeEmail.split("@")[0],
+      email: safeEmail,
+      google: true,
+      googleSub: String(googleSub || ""),
+      createdAt: existing?.createdAt || Date.now(),
+    };
+    await storeRequest("put", profile);
+    return setSession(profile);
+  }
+
   function continueAsGuest() {
     return setSession({ name: "Mehmon", email: "", guest: true });
   }
@@ -173,5 +192,5 @@
     }
   }
 
-  window.CompuAuth = Object.freeze({ signUp, logIn, logOut, currentUser, continueAsGuest });
+  window.CompuAuth = Object.freeze({ signUp, logIn, signInWithGoogle, logOut, currentUser, continueAsGuest });
 })();
