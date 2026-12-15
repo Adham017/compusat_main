@@ -1368,6 +1368,7 @@ kbd {
 
 .math-topbar {
   display: flex;
+  flex-wrap: wrap;
   min-height: 72px;
   align-items: center;
   justify-content: space-between;
@@ -1442,6 +1443,10 @@ kbd {
   margin: 0 0 var(--space-5);
   font-size: clamp(var(--font-24), 3.2vw, var(--font-32));
   line-height: 1.35;
+}
+
+#question-text {
+  max-width: none;
 }
 
 .question-copy p:last-child {
@@ -1572,8 +1577,16 @@ kbd {
   text-align: left;
 }
 
-.domain-bars label > span {
+.domain-bars label > span:first-child {
+  float: right;
+  color: var(--color-text-secondary);
+  font-size: var(--font-14, 0.875rem);
+  font-weight: 600;
+}
+
+.domain-bars label > span:last-child {
   display: block;
+  clear: both;
   height: 10px;
   margin-top: var(--space-2);
   overflow: hidden;

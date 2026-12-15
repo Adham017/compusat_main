@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  // 54 Digital SAT Reading & Writing Mock Questions (2 modules x 27 questions)
+  // 54 Digital SAT Reading & Writing Mock Questions (2 modules x 27 questions) — all content in English
   const englishMock = [
     // ================= MODULE 1 (Questions 1-27) =================
     {
@@ -14,7 +14,7 @@
       text: "Which choice completes the text with the most logical and precise word or phrase?",
       options: ["concealed", "simplified", "questioned", "restored"],
       answer: 3,
-      explanation: "Kontekstda olimaning ilgari e'tibordan chetda qolgan obro'si yangi tadqiqotlar orqali tiklangani aytilmoqda ('restored').",
+      explanation: "The context indicates that new research has recovered the naturalist's previously overlooked reputation ('restored').",
     },
     {
       id: "rw-m1-2",
@@ -26,7 +26,7 @@
       text: "Which choice completes the text with the most logical and precise word or phrase?",
       options: ["conventional", "superficial", "durable", "feasible"],
       answer: 1,
-      explanation: "Tanqidchilar loyihani shunchaki tashqi bezak ('merely cosmetic') deb o'ylashgan, ammo u amalda toshqinni to'xtatib, yuzaki ('superficial') emasligini isbotladi.",
+      explanation: "Critics dismissed the design as merely cosmetic, but the wetlands prevented flooding, proving it was not superficial ('superficial').",
     },
     {
       id: "rw-m1-3",
@@ -38,7 +38,7 @@
       text: "Which choice completes the text with the most logical and precise word or phrase?",
       options: ["a granular", "an outdated", "an impulsive", "a speculative"],
       answer: 0,
-      explanation: "Umumiy xulosalar o'rniga bitta o'n yillikdagi shartnomalarni chuqur va mayda detallargacha ('granular') o'rganish nazarda tutilgan.",
+      explanation: "Instead of sweeping generalizations, the text describes a close, detailed ('granular') examination of contracts from a single decade.",
     },
     {
       id: "rw-m1-4",
@@ -50,7 +50,7 @@
       text: "Which choice completes the text with the most logical and precise word or phrase?",
       options: ["verifying", "replicating", "amplifying", "attenuating"],
       answer: 3,
-      explanation: "Shovqinni bostirishda foydali spektral cho'qqilarni kuchsizlantirmaslik ('attenuating') kerak.",
+      explanation: "Suppressing noise should not weaken ('attenuate') the subtle spectral peaks the researchers want to measure.",
     },
     {
       id: "rw-m1-5",
@@ -67,7 +67,7 @@
         "To compare snapping shrimp populations in Pacific and Atlantic lagoons"
       ],
       answer: 0,
-      explanation: "Matn oqargan riflardagi tovushning pasayishi yosh baliqlarning rifga qaytishini sekinlashtirishi mumkinligini tushuntiradi.",
+      explanation: "The text explains how the loss of sound on bleached reefs could slow the return of larval fish and hinder reef recovery.",
     },
     {
       id: "rw-m1-6",
@@ -84,7 +84,7 @@
         "It explains why gravel paths are less expensive to maintain than open lawns."
       ],
       answer: 0,
-      explanation: "Birinchi gap bog'larni faqat uzoqdan tomosha qilinadigan yopiq muzey sifatida ko'radigan qarashni keltirib, keyingi gapda uni rad etadi.",
+      explanation: "The first sentence presents the view that parks should be fenced museums, and the second sentence rejects that view.",
     },
     {
       id: "rw-m1-7",
@@ -101,7 +101,7 @@
         "By claiming that mid-sized cities produce fewer commuter emissions than rural towns"
       ],
       answer: 2,
-      explanation: "Sato BRT tez ishga tushishini tan oladi, lekin avtobus qatnovi chastotasi oshirilmasa yo'lovchilar yana shaxsiy mashinaga qaytishini ta'kidlaydi.",
+      explanation: "Sato acknowledges that BRT is fast to launch, but argues that without more frequent bus service, riders will return to private cars.",
     },
     {
       id: "rw-m1-8",
@@ -118,7 +118,7 @@
         "Eastern Ontario has fewer wildflower species than other regions along the migration route."
       ],
       answer: 1,
-      explanation: "Tadqiqot yovvoyi gullar ekilgan yo'l yoqalari kapalaklarning lipid (energiya) zaxirasini oshirishini ko'rsatmoqda.",
+      explanation: "The study shows that roadside strips planted with wildflowers increase butterflies' lipid (energy) reserves.",
     },
     {
       id: "rw-m1-9",
@@ -135,7 +135,7 @@
         "Clockmakers in northern Italy formed an independent trade guild in 1410."
       ],
       answer: 1,
-      explanation: "1395-yildagi ish haqi soatga emas, bajarilgan ish miqdoriga qarab hisoblangani soatlar darhol soatbay tartibni joriy qilmaganini tasdiqlaydi.",
+      explanation: "Wages in 1395 were paid by the amount of work completed rather than by the hour, showing that hourly schedules were not immediately adopted.",
     },
     {
       id: "rw-m1-10",
@@ -152,7 +152,7 @@
         "Combining biochar with compost reduced leaf nitrogen below the control level."
       ],
       answer: 0,
-      explanation: "Jadvalga ko'ra, Biochar + Compost (3.1%) alohida qo'llangan holatlardan (1.9% va 2.3%) yuqori natija bergan.",
+      explanation: "According to the table, Biochar + Compost (3.1%) outperformed either treatment applied alone (1.9% and 2.3%).",
     },
     {
       id: "rw-m1-11",
@@ -169,7 +169,7 @@
         "monolingual children's scores on standardized reading exams"
       ],
       answer: 1,
-      explanation: "Lug'at boyligi bir xil bo'lsa-da, qoidani tez o'zgartira olish umumiy kognitiv moslashuvchanlik bilan bog'liq.",
+      explanation: "Although vocabulary size was the same, the ability to switch rules quickly is linked to general cognitive flexibility.",
     },
     {
       id: "rw-m1-12",
@@ -186,7 +186,7 @@
         "winds recently blew modern pollen grains from South America to Antarctic bedrock"
       ],
       answer: 1,
-      explanation: "34 million yil avvalgi qatlamda mo'tadil iqlim o'rmonlari changi topilishi Antarktida qachonlardir iliqroq bo'lganini bildiradi.",
+      explanation: "Fossil pollen from temperate forests in a 34-million-year-old layer indicates that Antarctica was once warmer.",
     },
     {
       id: "rw-m1-13",
@@ -203,7 +203,7 @@
         "\"After four flowing lines describing restless ocean tides, the stanza ends abruptly with two three-word statements that bring the reader to a halt.\""
       ],
       answer: 3,
-      explanation: "Ushbu iqtibos uzun ritmik satrlardan keyin qisqa va keskin gaplar kelishini aniq misol bilan ko'rsatadi.",
+      explanation: "This quotation gives a specific example of long, rhythmic lines followed by short, abrupt sentences.",
     },
     {
       id: "rw-m1-14",
@@ -220,7 +220,7 @@
         "Districts with older pipe infrastructure saved substantially more water after sensor installation than newer districts."
       ],
       answer: 3,
-      explanation: "Eski quvurli District A da 420 mln litr tejalgan, yangi PVC quvurli District C da esa 65 mln litr.",
+      explanation: "District A, with old pipes, saved 420 million liters, while District C, with new PVC pipes, saved 65 million liters.",
     },
     {
       id: "rw-m1-15",
@@ -232,7 +232,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["is", "was", "have", "has"],
       answer: 2,
-      explanation: "Ega ko'plikda: 'decades' ('Her decades of deep-sea exploration'), shuning uchun ko'plikdagi fe'l 'have' kerak.",
+      explanation: "The subject is plural ('Her decades of deep-sea exploration'), so the plural verb 'have' is required.",
     },
     {
       id: "rw-m1-16",
@@ -244,7 +244,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["therefore,", "however", "however;", "however,"],
       answer: 3,
-      explanation: "Nuqtali verguldan keyin keluvchi bog'lovchi ravish ('however') ortidan vergul qo'yiladi va ma'no jihatdan qarama-qarshilik bor.",
+      explanation: "The conjunctive adverb 'however' after the semicolon is followed by a comma, and the meaning is contrastive.",
     },
     {
       id: "rw-m1-17",
@@ -256,7 +256,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["and creating", "creating it", "to create", "created"],
       answer: 2,
-      explanation: "Maqsadni bildirish uchun infinitiv ('to create') grammatik jihatdan to'g'ri va ravon.",
+      explanation: "The infinitive 'to create' correctly and fluently expresses purpose.",
     },
     {
       id: "rw-m1-18",
@@ -268,7 +268,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["that", "who", "whom", "where"],
       answer: 0,
-      explanation: "Jonsiz narsa/hodisa ('an ancient eruption') uchun nisbiy olmosh 'that' ishlatiladi.",
+      explanation: "The relative pronoun 'that' is used for a thing or event ('an ancient eruption').",
     },
     {
       id: "rw-m1-19",
@@ -280,7 +280,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["knitting", "to knit", "knits", "having knitted"],
       answer: 2,
-      explanation: "Gapning asosiy kesimi yetishmayapti; birlikdagi ega ('artist Toshiko Horiuchi MacAdam') uchun 'knits' kerak.",
+      explanation: "The main verb is missing; the singular subject ('artist Toshiko Horiuchi MacAdam') requires 'knits'.",
     },
     {
       id: "rw-m1-20",
@@ -292,7 +292,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["they", "those", "these", "it"],
       answer: 3,
-      explanation: "Oldingi qismda birlikdagi 'the bristlecone pine' haqida gap ketmoqda, shuning uchun birlik olmoshi 'it' kerak.",
+      explanation: "The preceding clause refers to the singular 'the bristlecone pine,' so the singular pronoun 'it' is required.",
     },
     {
       id: "rw-m1-21",
@@ -304,7 +304,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["glass panels are tinted to", "tinting glass panels", "with tinted glass panels", "tinted glass panels"],
       answer: 3,
-      explanation: "Ro'yxatdagi parallel tuzilish: 'temperature stays..., humidity remains..., and [subject] filter...'. 'tinted glass panels' parallel ega bo'ladi.",
+      explanation: "The list must be parallel: 'temperature stays..., humidity remains..., and [subject] filter...' The plural subject 'tinted glass panels' fits the parallel structure.",
     },
     {
       id: "rw-m1-22",
@@ -316,7 +316,7 @@
       text: "Which choice completes the text with the most logical transition?",
       options: ["Earlier in the decade,", "Regardless of this finding,", "By contrast,", "Inspired by this mechanism,"],
       answer: 3,
-      explanation: "Muhandislar qo'ng'iz mexanizmidan ilhomlanib ('Inspired by this mechanism,') shunga o'xshash tizim yaratishgan.",
+      explanation: "The engineers were inspired by the beetle's mechanism ('Inspired by this mechanism,') and created a similar system.",
     },
     {
       id: "rw-m1-23",
@@ -328,7 +328,7 @@
       text: "Which choice completes the text with the most logical transition?",
       options: ["By contrast,", "Similarly,", "Consequently,", "For instance,"],
       answer: 0,
-      explanation: "Ikki xil quyosh texnologiyasi o'zaro solishtirilib, farqi ko'rsatilmoqda ('By contrast,').",
+      explanation: "The two solar technologies are being contrasted, so 'By contrast,' is the logical transition.",
     },
     {
       id: "rw-m1-24",
@@ -340,7 +340,7 @@
       text: "Which choice completes the text with the most logical transition?",
       options: ["for example,", "meanwhile,", "thus,", "nonetheless,"],
       answer: 2,
-      explanation: "Ikkinchi qism birinchi gapning mantiqiy natijasini bildiradi ('thus,').",
+      explanation: "The second clause states the logical result of the first ('thus,').",
     },
     {
       id: "rw-m1-25",
@@ -357,7 +357,7 @@
         "Because Samarkand's linen-and-hemp paper was durable and widely traded, it made copying books significantly less expensive."
       ],
       answer: 3,
-      explanation: "Savol Samarqand qog'ozining kitob ko'chirishga (book production) ta'sirini ta'kidlashni so'ragan.",
+      explanation: "The question asks for a choice that emphasizes how Samarkand paper affected book production.",
     },
     {
       id: "rw-m1-26",
@@ -374,7 +374,7 @@
         "Winters in Iceland require indoor heating systems in most residential buildings."
       ],
       answer: 0,
-      explanation: "Geotermal suv bilan uylarning 90 foizini isitish haqidagi variant ekologik va iqtisodiy foydani (import qilinadigan yoqilg'idan voz kechishni) hamda 90 foiz qamrovni birga ko'rsatadi.",
+      explanation: "The option about geothermal water heating 90 percent of homes shows both the environmental and economic benefit (reducing imported fuel) and the 90 percent coverage.",
     },
     {
       id: "rw-m1-27",
@@ -391,7 +391,7 @@
         "Clocks on Earth experience stronger gravitational pull than clocks in deep space."
       ],
       answer: 1,
-      explanation: "Orbitadagi zaif gravitatsiya soatlarni kuniga 38 mikrosekund tezlashtirishi va xatolarni oldini olish uchun ularni oldindan sozlash sababini tushuntiruvchi variant aynan shu.",
+      explanation: "This choice explains that weaker gravity in orbit speeds satellite clocks by 38 microseconds per day, so engineers adjust them in advance to prevent errors.",
     },
 
     // ================= MODULE 2 (Questions 28-54) =================
@@ -405,7 +405,7 @@
       text: "Which choice completes the text with the most logical and precise word or phrase?",
       options: ["compressed", "dispersed", "parodied", "postponed"],
       answer: 0,
-      explanation: "Keng tarqalgan syujetlar o'rniga yakuniy ssenariyda voqea bitta kichik kvartiraga siqib/jamlab ('compressed') berilgan.",
+      explanation: "Instead of broad plots, the final script compresses the action into a single small apartment ('compressed').",
     },
     {
       id: "rw-m2-2",
@@ -417,7 +417,7 @@
       text: "Which choice completes the text with the most logical and precise word or phrase?",
       options: ["defers", "corroborates", "mirrors", "overturns"],
       answer: 3,
-      explanation: "Oldingi taxminlar noto'g'ri ekanini ko'rsatuvchi yangi dalil ularni ag'daradi/rad etadi ('overturns').",
+      explanation: "New evidence showing that earlier assumptions were wrong overturns ('overturns') them.",
     },
     {
       id: "rw-m2-3",
@@ -429,7 +429,7 @@
       text: "Which choice completes the text with the most logical and precise word or phrase?",
       options: ["an imitation of", "a substitute for", "a barrier against", "a catalyst for"],
       answer: 3,
-      explanation: "Onlayn kataloglar tashrif buyuruvchilarda qiziqish uyg'otib, jonli tashrifga turtki ('a catalyst for') bo'lmoqda.",
+      explanation: "Online catalogs spark interest among visitors and act as a catalyst for ('a catalyst for') in-person visits.",
     },
     {
       id: "rw-m2-4",
@@ -441,7 +441,7 @@
       text: "Which choice completes the text with the most logical and precise word or phrase?",
       options: ["ambiguous", "melodramatic", "matter-of-fact", "ornate"],
       answer: 2,
-      explanation: "Mubolag'ali sayohatnomalardan farqli ravishda uning xatlari aniq, vazmin va faktlarga asoslangan ('matter-of-fact') edi.",
+      explanation: "Unlike exaggerated travelogues, her letters were precise, restrained, and based on facts ('matter-of-fact').",
     },
     {
       id: "rw-m2-5",
@@ -458,7 +458,7 @@
         "It proves that early hominins ate mostly plant roots rather than meat."
       ],
       answer: 2,
-      explanation: "Matn eski usulni aytadi, keyin yangi ikki usulni tanishtiradi va ularning vaqt qamrovi (haftalar vs yillar) farqini taqqoslaydi.",
+      explanation: "The text describes an old method, introduces two new methods, and compares their time coverage (weeks versus years).",
     },
     {
       id: "rw-m2-6",
@@ -475,7 +475,7 @@
         "Visual harmony between the hall's exterior and interior"
       ],
       answer: 1,
-      explanation: "Kontekstda 'true voice' zalning jonli ijro vaqtidagi haqiqiy akustik xususiyatini anglatadi.",
+      explanation: "In context, 'true voice' refers to the hall's actual acoustic character during a live performance.",
     },
     {
       id: "rw-m2-7",
@@ -492,7 +492,7 @@
         "They already sell leafy greens at lower retail prices than outdoor farms."
       ],
       answer: 0,
-      explanation: "Ortega ham, Brooks ham vertikal fermalar suvni sezilarli darajada tejashini tan oladi.",
+      explanation: "Both Ortega and Brooks acknowledge that vertical farms save significant amounts of water.",
     },
     {
       id: "rw-m2-8",
@@ -509,7 +509,7 @@
         "Isolated laboratory tanks prevent octopuses from entering quiet sleep."
       ],
       answer: 1,
-      explanation: "Yirtqichsiz muhitda ham rang o'zgarishi kuzatilgani bu holat niqoblanish emas, ichki nevrologik vazifa uchun ekanini ko'rsatadi.",
+      explanation: "Color change observed even without predators shows the change is not camouflage but serves an internal neurological function.",
     },
     {
       id: "rw-m2-9",
@@ -526,7 +526,7 @@
         "Counting how many hawkmoths reside in forested areas twenty miles away from the city"
       ],
       answer: 0,
-      explanation: "Kunduzgi changlatuvchilarga (arilar) kirish imkoniyati bor va yo'q o'tloqlarni solishtirish kunduzgi kompensatsiyani aniqlaydi.",
+      explanation: "Comparing meadows with and without daytime pollinators (bees) would clarify whether daytime pollination compensates.",
     },
     {
       id: "rw-m2-10",
@@ -543,7 +543,7 @@
         "Region Central uses more electricity for cooling than for heating."
       ],
       answer: 1,
-      explanation: "Region North da isitish 52%, Region South da sovutish 44% — demak 52% > 44%.",
+      explanation: "In Region North, heating is 52%, while in Region South, cooling is 44%, so 52% > 44%.",
     },
     {
       id: "rw-m2-11",
@@ -560,7 +560,7 @@
         "large-scale precision masonry instruments and sustained observation could yield remarkably exact astronomical data"
       ],
       answer: 3,
-      explanation: "Teleskopsiz bunday aniqlikka erishilgani yirik va aniq astronomik qurilmalar hamda uzoq kuzatuvlar kuchini ko'rsatadi.",
+      explanation: "Achieving such precision without a telescope demonstrates the power of large, precise astronomical instruments and long-term observations.",
     },
     {
       id: "rw-m2-12",
@@ -577,7 +577,7 @@
         "prevented librarians from cataloging donated paperback collections"
       ],
       answer: 0,
-      explanation: "Jarimalar bekor qilingach kechikkan kitoblar qaytishi va yangi a'zolar ko'paygani — jarimalar odamlarni kutubxonadan uzoqlashtirib kelganini bildiradi.",
+      explanation: "After fines were eliminated, overdue books were returned and new members joined, suggesting fines had kept people away.",
     },
     {
       id: "rw-m2-13",
@@ -594,7 +594,7 @@
         "Kelp fronds grow fastest during summer months when coastal upwelling delivers cold nutrients."
       ],
       answer: 1,
-      explanation: "Dengiz qunduzlari ko'payganda dengiz kirpilari kamayib, kelp o'rmonlari uch baravar oshgani gipotezani to'g'ridan-to'g'ri tasdiqlaydi.",
+      explanation: "When sea otters increased, sea urchins decreased and kelp forests tripled, which directly supports the hypothesis.",
     },
     {
       id: "rw-m2-14",
@@ -611,7 +611,7 @@
         "By 2024, battery prices had fallen to less than one-tenth of their 2014 level."
       ],
       answer: 2,
-      explanation: "Batareya narxi $590 dan $115 ga tushishi bilan EV sotuvi 0.3M dan 17.1M ga (57 baravar) oshgan.",
+      explanation: "As battery prices fell from $590 to $115, EV sales rose from 0.3 million to 17.1 million (57 times).",
     },
     {
       id: "rw-m2-15",
@@ -623,7 +623,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["were", "was", "has been", "is"],
       answer: 0,
-      explanation: "'Neither A nor B' konstruksiyasida fe'l yaqinroq turgan egaga ('graduate assistants' — ko'plik, o'tgan zamon 'revealed') moslashadi: 'were'.",
+      explanation: "In a 'neither A nor B' construction, the verb agrees with the nearer subject ('graduate assistants,' plural, past tense 'revealed'): 'were.'",
     },
     {
       id: "rw-m2-16",
@@ -635,7 +635,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["code", "code,", "code;", "code:"],
       answer: 1,
-      explanation: "Partisip ibora ('laying the groundwork...') asosiy gapdan vergul bilan ajratiladi: 'code,'.",
+      explanation: "The participial phrase ('laying the groundwork...') is set off from the main clause by a comma: 'code,'.",
     },
     {
       id: "rw-m2-17",
@@ -647,7 +647,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["is", "are", "were", "have been"],
       answer: 0,
-      explanation: "Ega 'Each' har doim birlikda bo'ladi, shuning uchun birlikdagi fe'l 'is' ishlatiladi.",
+      explanation: "The subject 'Each' is always singular, so the singular verb 'is' is used.",
     },
     {
       id: "rw-m2-18",
@@ -659,7 +659,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["despite this,", "as a result;", "as a result", "as a result,"],
       answer: 3,
-      explanation: "Nuqtali verguldan keyin keluvchi natija iborasi ('as a result,') vergul bilan ajratiladi.",
+      explanation: "The result phrase after the semicolon ('as a result,') is followed by a comma.",
     },
     {
       id: "rw-m2-19",
@@ -671,7 +671,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["system is", "system, is", "system—is", "system—are"],
       answer: 2,
-      explanation: "Tire ('—') bilan boshlangan qo'shimcha izoh tire ('—') bilan yopilishi kerak, ega birlikda ('Reef') bo'lgani uchun 'is' keladi.",
+      explanation: "The parenthetical remark opened with a dash ('—') must be closed with a dash ('—'), and the singular subject ('Reef') requires 'is.'",
     },
     {
       id: "rw-m2-20",
@@ -683,7 +683,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["what", "a figure that", "which it", "that"],
       answer: 1,
-      explanation: "Oldingi butun faktga ishora qilish uchun apozitiv ibora 'a figure that' grammatik jihatdan aniq va comma splice dan saqlaydi.",
+      explanation: "The appositive 'a figure that' clearly refers to the whole preceding fact and avoids a comma splice.",
     },
     {
       id: "rw-m2-21",
@@ -695,7 +695,7 @@
       text: "Which choice completes the text so that it conforms to the conventions of Standard English?",
       options: ["reexamining", "to reexamine", "reexamined", "she reexamined"],
       answer: 2,
-      explanation: "Parallel o'tgan zamon fe'llari: 'verified..., checked..., and reexamined...'.",
+      explanation: "Parallel past-tense verbs: 'verified..., checked..., and reexamined...'.",
     },
     {
       id: "rw-m2-22",
@@ -707,7 +707,7 @@
       text: "Which choice completes the text with the most logical transition?",
       options: ["Admittedly,", "In other words,", "To address this problem,", "For instance,"],
       answer: 2,
-      explanation: "Muammo (katta CO2 chiqindisi) aytilgandan so'ng unga yechim ('To address this problem,') keltirilmoqda.",
+      explanation: "After the problem (large CO2 emissions) is stated, a solution is introduced ('To address this problem,').",
     },
     {
       id: "rw-m2-23",
@@ -719,7 +719,7 @@
       text: "Which choice completes the text with the most logical transition?",
       options: ["Otherwise,", "In contrast,", "Additionally,", "Consequently,"],
       answer: 2,
-      explanation: "Asosiy lak qatlamiga qo'shimcha ravishda mineral tuzlar ham topilgani ('Additionally,') aytilmoqda.",
+      explanation: "'Additionally,' adds that mineral salts were found in addition to the main lacquer layer.",
     },
     {
       id: "rw-m2-24",
@@ -731,7 +731,7 @@
       text: "Which choice completes the text with the most logical transition?",
       options: ["Specifically,", "Accordingly,", "Meanwhile,", "Nevertheless,"],
       answer: 1,
-      explanation: "Birinchi gapdagi muammoga javoban shaharlar shunga mos tizim joriy qilgan ('Accordingly,').",
+      explanation: "In response to the problem in the first sentence, cities adopted a matching system ('Accordingly,').",
     },
     {
       id: "rw-m2-25",
@@ -748,7 +748,7 @@
         "Marine sediments store carbon beneath oceans across the entire globe."
       ],
       answer: 2,
-      explanation: "Kichik maydon (0.2%) va katta uglerod saqlash ulushi (10%) o'rtasidagi nomutanosiblikni ta'kidlaydi.",
+      explanation: "This choice emphasizes the mismatch between a tiny area (0.2%) and a large share of carbon storage (10%).",
     },
     {
       id: "rw-m2-26",
@@ -765,7 +765,7 @@
         "In 1933, a major US orchestra performed Florence Price's Symphony No. 1 for the first time."
       ],
       answer: 0,
-      explanation: "Uslubi (klassika + spiritual/Juba) va yaqindagi qayta tiklanish sababi (2009-yilgi qo'lyozmalar) birga berilgan.",
+      explanation: "This choice combines her style (classical music plus spirituals) and the reason for her recent revival (the 2009 manuscripts).",
     },
     {
       id: "rw-m2-27",
@@ -782,162 +782,454 @@
         "Urban heat islands occur when cities contain dense concentrations of pavement and rooftops."
       ],
       answer: 1,
-      explanation: "Phoenix tajribasidagi aniq dalil va natijani ko'rsatadi.",
+      explanation: "This choice presents the specific evidence and result from the Phoenix experiment.",
     },
   ];
 
-  // 16 Digital SAT Math Diagnostic Questions (4 domains x 4 questions)
-  const mathDiagnostic = [
-    // Algebra (4)
+  // 44 Digital SAT Math Mock Questions (2 modules x 22 questions)
+  const mathMock = [
+    // ================= MODULE 1 (Questions 1-22) =================
     {
+      id: "math-m1-1",
+      module: 1,
       domain: "Algebra",
       key: "algebra",
-      text: "3x − 7 = 20 bo‘lsa, x ning qiymati nechaga teng?",
-      support: "Tenglamani yeching va eng mos javobni tanlang.",
-      options: ["7", "8", "9", "11"],
-      answer: 2,
-      explanation: "3x = 27, demak x = 9.",
+      text: "If 4(2x − 3) = 3x + 18, what is the value of x?",
+      options: ["4", "6", "8", "10"],
+      answer: 1,
+      explanation: "Distribute: 8x − 12 = 3x + 18. Subtract 3x and add 12: 5x = 30, so x = 6.",
     },
     {
+      id: "math-m1-2",
+      module: 1,
       domain: "Algebra",
       key: "algebra",
-      text: "2(x + 4) = 3x − 1 tenglamada x nechaga teng?",
-      support: "Qavsni oching, so‘ng x li hadlarni bir tomonga o‘tkazing.",
+      text: "A line in the xy-plane passes through the point (2, −3) and is perpendicular to the line y = (2/3)x + 5. What is the equation of this line?",
+      options: ["y = −(3/2)x", "y = (2/3)x − 13/3", "y = −(2/3)x − 5/3", "y = (3/2)x − 6"],
+      answer: 0,
+      explanation: "Perpendicular lines have negative reciprocal slopes, so the slope is −3/2. Using point-slope form: y + 3 = −(3/2)(x − 2), which simplifies to y = −(3/2)x.",
+    },
+    {
+      id: "math-m1-3",
+      module: 1,
+      domain: "Algebra",
+      key: "algebra",
+      text: "A gym charges a one-time membership fee of $25 plus $18 per month. The total cost C, in dollars, after m months is given by C = 18m + 25. After how many months will the total cost be $205?",
       options: ["7", "8", "9", "10"],
-      answer: 2,
-      explanation: "2x + 8 = 3x − 1 => x = 9.",
+      answer: 3,
+      explanation: "Set C = 205: 18m + 25 = 205, so 18m = 180 and m = 10 months.",
     },
     {
+      id: "math-m1-4",
+      module: 1,
       domain: "Algebra",
       key: "algebra",
-      text: "y = 4x + 5 to‘g‘ri chiziqqa parallel bo‘lgan va (2, 11) nuqtadan o‘tadigan chiziq tenglamasini toping.",
-      support: "Parallel chiziqlarning burchak koeffitsiyenti (slope) bir xil bo‘ladi.",
-      options: ["y = 4x + 3", "y = 4x − 3", "y = −4x + 19", "y = 0.25x + 10.5"],
-      answer: 0,
-      explanation: "Slope m = 4. 11 = 4(2) + b => b = 3. Demak y = 4x + 3.",
+      text: "In the system of equations 3x + 2y = 26 and 5x − 2y = 14, what is the value of x + y?",
+      options: ["7.5", "9", "10.5", "12"],
+      answer: 2,
+      explanation: "Adding the equations eliminates y: 8x = 40, so x = 5. Substituting gives 15 + 2y = 26, so y = 5.5. Therefore x + y = 10.5.",
     },
     {
+      id: "math-m1-5",
+      module: 1,
       domain: "Algebra",
       key: "algebra",
-      text: "Tenglamalar sistemasini yeching: 2x + y = 14 va x − y = 4. 3x nechaga teng?",
-      support: "Ikkala tenglamani hadlab qo‘shib ko‘ring.",
-      options: ["6", "12", "18", "24"],
-      answer: 2,
-      explanation: "(2x + y) + (x − y) = 14 + 4 => 3x = 18.",
-    },
-
-    // Advanced Math (4)
-    {
-      domain: "Advanced Math",
-      key: "advanced",
-      text: "f(x) = x² − 4x + 3. f(5) ning qiymati nechaga teng?",
-      support: "x o‘rniga 5 ni qo‘yib, ifodani soddalashtiring.",
-      options: ["3", "8", "12", "18"],
-      answer: 1,
-      explanation: "f(5) = 25 − 20 + 3 = 8.",
-    },
-    {
-      domain: "Advanced Math",
-      key: "advanced",
-      text: "x² − 5x + 6 = 0 tenglamaning ildizlari qaysi?",
-      support: "Kvadrat ifodani ikkita ko‘paytuvchiga ajrating.",
-      options: ["1 va 6", "2 va 3", "−2 va −3", "1 va 5"],
-      answer: 1,
-      explanation: "(x − 2)(x − 3) = 0, demak x = 2 va x = 3.",
-    },
-    {
-      domain: "Advanced Math",
-      key: "advanced",
-      text: "2^(3x − 1) = 32 bo‘lsa, x ning qiymatini toping.",
-      support: "32 ni 2 ning darajasi ko‘rinishida yozing.",
-      options: ["1", "2", "3", "4"],
-      answer: 1,
-      explanation: "32 = 2^5. 3x − 1 = 5 => 3x = 6 => x = 2.",
-    },
-    {
-      domain: "Advanced Math",
-      key: "advanced",
-      text: "g(x) = 3(x − 4)² + 7 parabolaning eng kichik qiymati nechaga teng?",
-      support: "Vertex shaklida berilgan kvadrat funksiyani tahlil qiling.",
-      options: ["3", "4", "7", "19"],
-      answer: 2,
-      explanation: "(x − 4)² ≥ 0 bo‘lgani uchun eng kichik qiymat x = 4 da 7 ga teng.",
-    },
-
-    // Problem-Solving & Data Analysis (4)
-    {
-      domain: "Problem-Solving & Data Analysis",
-      key: "data",
-      text: "Bir mahsulot narxi avval 20% oshirildi, so‘ng yangi narxdan 20% chegirma berildi. Yakuniy narx dastlabkisiga nisbatan qanday o‘zgardi?",
-      support: "Dastlabki narxni 100 deb olib hisoblang.",
-      options: ["O‘zgarmadi", "4% kamaydi", "4% oshdi", "10% kamaydi"],
-      answer: 1,
-      explanation: "100 × 1.20 = 120; 120 × 0.80 = 96. Demak 4% kamaydi.",
-    },
-    {
-      domain: "Problem-Solving & Data Analysis",
-      key: "data",
-      text: "5 ta sonning o‘rta arifmetigi 18 ga teng. Agar 6-son qo‘shilganda o‘rta arifmetik 20 bo‘lsa, 6-son nechaga teng?",
-      support: "Avval 5 ta son yig‘indisini, keyin 6 ta son yig‘indisini toping.",
-      options: ["20", "24", "28", "30"],
-      answer: 3,
-      explanation: "5×18 = 90; 6×20 = 120. 6-son = 120 − 90 = 30.",
-    },
-    {
-      domain: "Problem-Solving & Data Analysis",
-      key: "data",
-      text: "Xaritada 2 cm masofa haqiqiy 15 km ni bildiradi. Ikki shahar orasidagi masofa xaritada 7 cm bo‘lsa, haqiqiy masofa necha km?",
-      support: "Proporsiya tuzing.",
-      options: ["45 km", "50 km", "52.5 km", "60 km"],
-      answer: 2,
-      explanation: "(7 / 2) × 15 = 3.5 × 15 = 52.5 km.",
-    },
-    {
-      domain: "Problem-Solving & Data Analysis",
-      key: "data",
-      text: "Qutida 4 ta yashil, 5 ta ko‘k va 3 ta oq shar bor. Tasodifiy bitta shar olinsa, uning yashil bo‘lish ehtimoli nechaga teng?",
-      support: "Yashil sharlar sonini jami sharlar soniga bo‘ling.",
-      options: ["1/4", "1/3", "5/12", "4/9"],
-      answer: 1,
-      explanation: "Jami 4 + 5 + 3 = 12 shar. 4/12 = 1/3.",
-    },
-
-    // Geometry & Trigonometry (4)
-    {
-      domain: "Geometry & Trigonometry",
-      key: "geometry",
-      text: "Radiusi 6 bo‘lgan aylananing yuzi qaysi ifoda bilan beriladi?",
-      support: "Aylana yuzi formulasidan foydalaning: S = πr².",
-      options: ["6π", "12π", "24π", "36π"],
-      answer: 3,
-      explanation: "S = π × 6² = 36π.",
-    },
-    {
-      domain: "Geometry & Trigonometry",
-      key: "geometry",
-      text: "To‘g‘ri burchakli uchburchakning katetlari 5 va 12 ga teng. Gipotenuzaning uzunligini toping.",
-      support: "Pifagor teoremasini qo‘llang.",
-      options: ["13", "15", "17", "19"],
+      text: "A delivery van can carry at most 1,200 pounds. It already contains equipment weighing 350 pounds and will be loaded with identical boxes that each weigh 42 pounds. What is the greatest number of boxes that can be loaded?",
+      options: ["20", "21", "22", "23"],
       answer: 0,
-      explanation: "√(5² + 12²) = √(25 + 144) = √169 = 13.",
+      explanation: "Solve 350 + 42b ≤ 1,200. Then 42b ≤ 850, so b ≤ 20.238... The greatest whole number of boxes is 20.",
     },
     {
-      domain: "Geometry & Trigonometry",
-      key: "geometry",
-      text: "Uchburchakning burchaklari 2 : 3 : 4 nisbatda. Eng katta burchak necha gradus?",
-      support: "Uchburchak ichki burchaklari yig‘indisi 180° ga teng.",
-      options: ["60°", "72°", "80°", "90°"],
-      answer: 2,
-      explanation: "2k + 3k + 4k = 180° => 9k = 180° => k = 20°. Eng kattasi 4×20° = 80°.",
+      id: "math-m1-6",
+      module: 1,
+      domain: "Algebra",
+      key: "algebra",
+      text: "The function f is defined by f(x) = 2x + k, where k is a constant. If f(4) = 13, what is the value of f(−3)?",
+      options: ["−11", "−1", "5", "11"],
+      answer: 1,
+      explanation: "From f(4) = 8 + k = 13, we get k = 5. Thus f(−3) = 2(−3) + 5 = −1.",
     },
     {
+      id: "math-m1-7",
+      module: 1,
+      domain: "Algebra",
+      key: "algebra",
+      text: "Company A rents a car for a flat fee of $60 plus $0.20 per mile. Company B charges a flat fee of $30 plus $0.35 per mile. After how many miles are the total costs equal?",
+      options: ["120", "150", "200", "300"],
+      answer: 2,
+      explanation: "Set the costs equal: 60 + 0.20m = 30 + 0.35m. Then 30 = 0.15m, so m = 200 miles.",
+    },
+    {
+      id: "math-m1-8",
+      module: 1,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "If f(x) = 2x² − 5x + 3, what is the value of f(−2)?",
+      options: ["15", "17", "19", "21"],
+      answer: 3,
+      explanation: "Substitute x = −2: 2(−2)² − 5(−2) + 3 = 8 + 10 + 3 = 21.",
+    },
+    {
+      id: "math-m1-9",
+      module: 1,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "What are the solutions of the equation x² − 7x + 10 = 0?",
+      options: ["2 and 5", "−2 and 5", "2 and −5", "1 and 10"],
+      answer: 0,
+      explanation: "Factor the quadratic: (x − 2)(x − 5) = 0, so x = 2 or x = 5.",
+    },
+    {
+      id: "math-m1-10",
+      module: 1,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "The function g is defined by g(x) = −(x + 3)² + 12. What is the maximum value of g(x)?",
+      options: ["−12", "3", "9", "12"],
+      answer: 3,
+      explanation: "Because −(x + 3)² ≤ 0 for all real x, g(x) is largest when the squared term is 0, at x = −3. The maximum value is 12.",
+    },
+    {
+      id: "math-m1-11",
+      module: 1,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "A population of bacteria starts with 400 cells and doubles every 6 hours. Which function gives the population P after t hours?",
+      options: ["P(t) = 400(2)^(6t)", "P(t) = 400(2)^(t/6)", "P(t) = 400(2)^t", "P(t) = 400(6)^(t/2)"],
+      answer: 1,
+      explanation: "Doubling every 6 hours means the number of doubling periods in t hours is t/6, so P(t) = 400(2)^(t/6).",
+    },
+    {
+      id: "math-m1-12",
+      module: 1,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "Which expression is equivalent to (x² − 9) / (x² + x − 12) for all values of x for which the expression is defined?",
+      options: ["(x + 3) / (x + 4)", "(x − 3) / (x + 4)", "(x + 3) / (x − 4)", "(x − 3) / (x − 4)"],
+      answer: 0,
+      explanation: "Factor both parts: (x² − 9) = (x − 3)(x + 3) and (x² + x − 12) = (x + 4)(x − 3). Canceling the common factor (x − 3) gives (x + 3)/(x + 4).",
+    },
+    {
+      id: "math-m1-13",
+      module: 1,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "A ball is thrown upward, and its height in feet after t seconds is given by h(t) = −16t² + 64t + 6. What is the maximum height of the ball?",
+      options: ["60 feet", "64 feet", "68 feet", "70 feet"],
+      answer: 3,
+      explanation: "The maximum occurs at t = −b/(2a) = −64/(2(−16)) = 2 seconds. Then h(2) = −16(4) + 64(2) + 6 = 70 feet.",
+    },
+    {
+      id: "math-m1-14",
+      module: 1,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "The graph of y = f(x) is translated 4 units to the left and 2 units down. Which equation represents the translated graph?",
+      options: ["y = f(x + 4) − 2", "y = f(x − 4) − 2", "y = f(x + 4) + 2", "y = f(x − 4) + 2"],
+      answer: 0,
+      explanation: "A shift 4 units left replaces x with x + 4, and a shift 2 units down subtracts 2 from the output: y = f(x + 4) − 2.",
+    },
+    {
+      id: "math-m1-15",
+      module: 1,
+      domain: "Problem-Solving & Data Analysis",
+      key: "data",
+      text: "A jacket originally priced at $80 is discounted by 25%, and then an additional 10% is taken off the sale price. What is the final price of the jacket?",
+      options: ["$52", "$54", "$56", "$60"],
+      answer: 1,
+      explanation: "After the 25% discount, the price is 80 × 0.75 = $60. Taking 10% off $60 leaves 60 × 0.90 = $54.",
+    },
+    {
+      id: "math-m1-16",
+      module: 1,
+      domain: "Problem-Solving & Data Analysis",
+      key: "data",
+      text: "A car travels 144 miles in 2.5 hours at a constant speed. At this rate, how many miles will the car travel in 4 hours?",
+      options: ["216", "224", "228", "230.4"],
+      answer: 3,
+      explanation: "The speed is 144 / 2.5 = 57.6 miles per hour. In 4 hours, the car travels 57.6 × 4 = 230.4 miles.",
+    },
+    {
+      id: "math-m1-17",
+      module: 1,
+      domain: "Problem-Solving & Data Analysis",
+      key: "data",
+      text: "The mean of 8 numbers is 15. When one of the numbers is removed, the mean of the remaining 7 numbers is 13. What number was removed?",
+      options: ["26", "27", "28", "29"],
+      answer: 3,
+      explanation: "The original sum is 8 × 15 = 120. The remaining sum is 7 × 13 = 91. The removed number is 120 − 91 = 29.",
+    },
+    {
+      id: "math-m1-18",
+      module: 1,
+      domain: "Problem-Solving & Data Analysis",
+      key: "data",
+      text: "In a survey of 200 students, 120 play a sport, 90 play an instrument, and 50 do both. If one student is chosen at random, what is the probability that the student plays neither a sport nor an instrument?",
+      options: ["1/5", "1/4", "3/10", "2/5"],
+      answer: 0,
+      explanation: "By inclusion-exclusion, 120 + 90 − 50 = 160 students play at least one. Thus 200 − 160 = 40 play neither, so the probability is 40/200 = 1/5.",
+    },
+    {
+      id: "math-m1-19",
+      module: 1,
       domain: "Geometry & Trigonometry",
       key: "geometry",
-      text: "sin(x) = 3/5 va x o‘tkir burchak bo‘lsa, cos(x) ning qiymati nechaga teng?",
-      support: "sin²(x) + cos²(x) = 1 ayniyatdan foydalaning.",
-      options: ["2/5", "3/4", "4/5", "5/4"],
+      text: "What is the radius of the circle x² + y² − 6x + 8y = 0?",
+      options: ["5", "10", "15", "25"],
+      answer: 0,
+      explanation: "Complete the square: (x² − 6x + 9) + (y² + 8y + 16) = 25, so (x − 3)² + (y + 4)² = 25. The radius is √25 = 5.",
+    },
+    {
+      id: "math-m1-20",
+      module: 1,
+      domain: "Geometry & Trigonometry",
+      key: "geometry",
+      text: "In right triangle ABC, angle C is a right angle and sin A = 5/13. What is the value of tan B?",
+      options: ["5/12", "5/13", "12/13", "12/5"],
+      answer: 3,
+      explanation: "The side opposite A is 5 and the hypotenuse is 13, so the side opposite B is √(13² − 5²) = 12. Therefore tan B = opposite/adjacent = 12/5.",
+    },
+    {
+      id: "math-m1-21",
+      module: 1,
+      domain: "Geometry & Trigonometry",
+      key: "geometry",
+      text: "A circle has radius 9. A sector of the circle has a central angle of 80°. What is the area of the sector?",
+      options: ["16π", "18π", "20π", "36π"],
+      answer: 1,
+      explanation: "Sector area = (θ/360°) × πr² = (80/360) × π × 9² = (2/9) × 81π = 18π.",
+    },
+    {
+      id: "math-m1-22",
+      module: 1,
+      domain: "Geometry & Trigonometry",
+      key: "geometry",
+      text: "A rectangle has a perimeter of 46 inches. Its length is 5 inches more than its width. What is the area of the rectangle, in square inches?",
+      options: ["110", "118", "124", "126"],
+      answer: 3,
+      explanation: "Let the width be w and the length be w + 5. Then 2(w + w + 5) = 46, so 4w + 10 = 46 and w = 9. The length is 14, so the area is 9 × 14 = 126.",
+    },
+
+    // ================= MODULE 2 (Questions 23-44) =================
+    {
+      id: "math-m2-1",
+      module: 2,
+      domain: "Algebra",
+      key: "algebra",
+      text: "If x/3 + x/4 = 14, what is the value of x?",
+      options: ["18", "21", "24", "28"],
       answer: 2,
-      explanation: "cos(x) = √(1 − 9/25) = √(16/25) = 4/5.",
+      explanation: "Multiply both sides by 12: 4x + 3x = 168. Then 7x = 168, so x = 24.",
+    },
+    {
+      id: "math-m2-2",
+      module: 2,
+      domain: "Algebra",
+      key: "algebra",
+      text: "A line passes through the points (1, 5) and (3, 11). Which equation represents this line?",
+      options: ["y = 2x + 3", "y = 3x + 2", "y = 3x + 5", "y = 6x − 1"],
+      answer: 1,
+      explanation: "The slope is (11 − 5)/(3 − 1) = 3. Using (1, 5): 5 = 3(1) + b, so b = 2. The equation is y = 3x + 2.",
+    },
+    {
+      id: "math-m2-3",
+      module: 2,
+      domain: "Algebra",
+      key: "algebra",
+      text: "For what value of k does the system 2x + 3y = 7 and 4x + ky = 14 have infinitely many solutions?",
+      options: ["4", "6", "8", "10"],
+      answer: 1,
+      explanation: "Multiplying the first equation by 2 gives 4x + 6y = 14, which matches the second equation when k = 6. Then the equations represent the same line.",
+    },
+    {
+      id: "math-m2-4",
+      module: 2,
+      domain: "Algebra",
+      key: "algebra",
+      text: "What is the sum of the solutions to |2x − 5| = 11?",
+      options: ["−8", "−3", "5", "8"],
+      answer: 2,
+      explanation: "Solve the two cases: 2x − 5 = 11 gives x = 8, and 2x − 5 = −11 gives x = −3. Their sum is 8 + (−3) = 5.",
+    },
+    {
+      id: "math-m2-5",
+      module: 2,
+      domain: "Algebra",
+      key: "algebra",
+      text: "A rectangular garden has a length that is twice its width. If the perimeter of the garden is 60 feet, what is its area in square feet?",
+      options: ["150", "200", "250", "400"],
+      answer: 1,
+      explanation: "Let the width be w and the length be 2w. Then 2(w + 2w) = 60, so 6w = 60 and w = 10. The length is 20, so the area is 10 × 20 = 200.",
+    },
+    {
+      id: "math-m2-6",
+      module: 2,
+      domain: "Algebra",
+      key: "algebra",
+      text: "The table shows a linear relationship between x and y: x = 0, 2, 4, 6 corresponds to y = 5, 11, 17, 23. Which equation represents this relationship?",
+      options: ["y = 3x + 5", "y = 5x + 3", "y = 3x − 5", "y = 6x + 5"],
+      answer: 0,
+      explanation: "The y-intercept is 5 (when x = 0). The slope is (11 − 5)/(2 − 0) = 3, so the equation is y = 3x + 5.",
+    },
+    {
+      id: "math-m2-7",
+      module: 2,
+      domain: "Algebra",
+      key: "algebra",
+      text: "A chemist has 40 mL of a 25% acid solution. How many milliliters of pure acid must be added to make a 40% acid solution?",
+      options: ["5", "8", "10", "12"],
+      answer: 2,
+      explanation: "The original solution contains 0.25 × 40 = 10 mL of acid. If x mL of pure acid is added, (10 + x)/(40 + x) = 0.40. Solving gives 10 + x = 16 + 0.4x, so 0.6x = 6 and x = 10.",
+    },
+    {
+      id: "math-m2-8",
+      module: 2,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "If x² − 4x + 1 = 0 and x ≠ 0, what is the value of x + 1/x?",
+      options: ["2", "4", "6", "8"],
+      answer: 1,
+      explanation: "Divide both sides by x: x − 4 + 1/x = 0. Therefore x + 1/x = 4.",
+    },
+    {
+      id: "math-m2-9",
+      module: 2,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "Which expression is equivalent to x² + 6x + 5?",
+      options: ["(x + 3)² − 4", "(x + 3)² + 4", "(x + 5)² − 4", "(x − 3)² − 4"],
+      answer: 0,
+      explanation: "Complete the square: x² + 6x + 5 = (x² + 6x + 9) − 4 = (x + 3)² − 4.",
+    },
+    {
+      id: "math-m2-10",
+      module: 2,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "What is the solution set of the equation √(2x + 3) = x?",
+      options: ["−1", "1", "3", "4"],
+      answer: 2,
+      explanation: "Squaring gives 2x + 3 = x², or x² − 2x − 3 = 0. Factoring gives (x − 3)(x + 1) = 0, so x = 3 or x = −1. Checking shows x = −1 is extraneous (√1 = 1 ≠ −1), so only x = 3 works.",
+    },
+    {
+      id: "math-m2-11",
+      module: 2,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "A car is valued at $24,000 and loses 15% of its value each year. Which function gives the value V after t years?",
+      options: ["V(t) = 24,000(0.15)^t", "V(t) = 24,000(0.85)^t", "V(t) = 24,000(1.15)^t", "V(t) = 24,000(0.85)^(t/12)"],
+      answer: 1,
+      explanation: "Losing 15% each year means 85% of the value remains after each year, so V(t) = 24,000(0.85)^t.",
+    },
+    {
+      id: "math-m2-12",
+      module: 2,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "What is the solution to the equation 1/(x − 2) + 1/(x + 2) = 4/(x² − 4)?",
+      options: ["x = 2", "x = −2", "x = 0", "No solution"],
+      answer: 3,
+      explanation: "Multiply by (x² − 4) = (x − 2)(x + 2): (x + 2) + (x − 2) = 4, so 2x = 4 and x = 2. However, x = 2 makes the denominators zero, so it is extraneous. There is no solution.",
+    },
+    {
+      id: "math-m2-13",
+      module: 2,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "For what value of c does the equation x² + 8x + c = 0 have exactly one real solution?",
+      options: ["4", "8", "12", "16"],
+      answer: 3,
+      explanation: "Exactly one real solution occurs when the discriminant is zero: b² − 4ac = 8² − 4(1)(c) = 0. Thus 64 = 4c, so c = 16.",
+    },
+    {
+      id: "math-m2-14",
+      module: 2,
+      domain: "Advanced Math",
+      key: "advanced",
+      text: "If f(x) = 3x − 2 and g(x) = x² + 1, what is the value of f(g(2))?",
+      options: ["11", "13", "14", "15"],
+      answer: 1,
+      explanation: "First find g(2) = 2² + 1 = 5. Then f(5) = 3(5) − 2 = 13.",
+    },
+    {
+      id: "math-m2-15",
+      module: 2,
+      domain: "Problem-Solving & Data Analysis",
+      key: "data",
+      text: "A town's population increased by 12% in one year and then decreased by 5% the next year. What was the overall percent change in the population over the two years?",
+      options: ["6.4% increase", "7% increase", "6.4% decrease", "5.6% increase"],
+      answer: 0,
+      explanation: "Multiply the growth factors: 1.12 × 0.95 = 1.064. This represents a 6.4% increase from the original population.",
+    },
+    {
+      id: "math-m2-16",
+      module: 2,
+      domain: "Problem-Solving & Data Analysis",
+      key: "data",
+      text: "In a group of 150 customers, 90 bought coffee, 60 bought tea, and 30 bought both. If one customer is chosen at random, what is the probability that the customer bought exactly one of the two drinks?",
+      options: ["2/5", "1/2", "3/5", "2/3"],
+      answer: 2,
+      explanation: "Coffee only: 90 − 30 = 60. Tea only: 60 − 30 = 30. Exactly one: 60 + 30 = 90. The probability is 90/150 = 3/5.",
+    },
+    {
+      id: "math-m2-17",
+      module: 2,
+      domain: "Problem-Solving & Data Analysis",
+      key: "data",
+      text: "A line of best fit for a set of data is y = 4.8x + 52, where x is the number of hours studied and y is the predicted test score. What score is predicted for a student who studies for 5 hours?",
+      options: ["68", "72", "76", "80"],
+      answer: 2,
+      explanation: "Substitute x = 5: y = 4.8(5) + 52 = 24 + 52 = 76.",
+    },
+    {
+      id: "math-m2-18",
+      module: 2,
+      domain: "Problem-Solving & Data Analysis",
+      key: "data",
+      text: "On a map, 1 inch represents 18 miles. If two towns are 3.5 inches apart on the map, what is the actual distance between them?",
+      options: ["54 miles", "58.5 miles", "63 miles", "67.5 miles"],
+      answer: 2,
+      explanation: "Multiply by the scale: 3.5 × 18 = 63 miles.",
+    },
+    {
+      id: "math-m2-19",
+      module: 2,
+      domain: "Geometry & Trigonometry",
+      key: "geometry",
+      text: "A 6-foot-tall person casts a 9-foot shadow. At the same time, a tree casts a 24-foot shadow. What is the height of the tree?",
+      options: ["12 feet", "14 feet", "16 feet", "18 feet"],
+      answer: 2,
+      explanation: "The triangles are similar, so 6/9 = h/24. Cross-multiplying gives 9h = 144, so h = 16 feet.",
+    },
+    {
+      id: "math-m2-20",
+      module: 2,
+      domain: "Geometry & Trigonometry",
+      key: "geometry",
+      text: "A right circular cylinder has a radius of 3 and a height of 10. What is the volume of the cylinder?",
+      options: ["20π", "40π", "60π", "90π"],
+      answer: 3,
+      explanation: "The volume of a cylinder is V = πr²h = π(3²)(10) = 90π.",
+    },
+    {
+      id: "math-m2-21",
+      module: 2,
+      domain: "Geometry & Trigonometry",
+      key: "geometry",
+      text: "In a right triangle, cos θ = 7/25 for an acute angle θ. What is sin θ?",
+      options: ["7/24", "18/25", "24/25", "25/24"],
+      answer: 2,
+      explanation: "Using sin²θ + cos²θ = 1: sin²θ = 1 − (7/25)² = 1 − 49/625 = 576/625. Since θ is acute, sin θ = √(576/625) = 24/25.",
+    },
+    {
+      id: "math-m2-22",
+      module: 2,
+      domain: "Geometry & Trigonometry",
+      key: "geometry",
+      text: "An equilateral triangle has a side length of 8. What is the area of the triangle?",
+      options: ["16√3", "32√3", "16", "64"],
+      answer: 0,
+      explanation: "The area of an equilateral triangle with side s is (√3/4)s². Substituting s = 8 gives (√3/4)(64) = 16√3.",
     },
   ];
 
@@ -1017,7 +1309,7 @@
 
   window.CompuQuestions = {
     englishMock,
-    mathDiagnostic,
+    mathMock,
     dailyQuizzes,
     defaultVocab,
   };

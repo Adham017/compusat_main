@@ -6,7 +6,7 @@
   const viewMeta = {
     dashboard: ["Bugungi fokus", "Dashboard"],
     roadmap: ["8 haftalik AI safar", "Roadmap"],
-    math: ["Bluebook uslubida", "Math test"],
+    math: ["44 savolli SAT Math sinovi", "Math Mock"],
     "english-mock": ["54 savolli R&W sinovi", "English Mock"],
     skills: ["IELTS & SAT R&W", "Ko‘nikmalar"],
     mistakes: ["Xatolardan o‘rganish", "Xatolar daftari"],
@@ -27,19 +27,26 @@
     { week: 8, x: 970, y: 110 },
   ];
 
-  const mathQuestions = window.CompuQuestions.mathDiagnostic;
+  const mathQuestions = window.CompuQuestions.mathMock;
   const englishMockQuestions = window.CompuQuestions.englishMock;
   const dailyQuizQuestions = window.CompuQuestions.dailyQuizzes;
   const defaultVocabList = window.CompuQuestions.defaultVocab;
 
+  const MATH_MODULE_SIZE = 22;
+  const MATH_TOTAL = mathQuestions.length;
+  const MATH_MODULE_SECONDS = 2100;
+  const MATH_DOMAIN_KEYS = ["algebra", "advanced", "data", "geometry"];
+
   const mathState = {
-    index: 0,
+    module: 1,
+    index: 0, // 0..21 inside current module
     answers: Array(mathQuestions.length).fill(null),
     eliminated: mathQuestions.map(() => new Set()),
     review: new Set(),
     eliminationMode: false,
-    seconds: 1200,
+    seconds: MATH_MODULE_SECONDS,
     timer: null,
+    inBreak: false,
     finished: false,
   };
 
@@ -150,6 +157,7 @@
       englishTarget: 720,
       englishMockResult: null,
       englishMockProgress: null,
+      mathMockProgress: null,
       mathScore: null,
       mathTarget: 760,
       mathDomainStats: null,
@@ -326,6 +334,7 @@
         englishTarget: typeof raw.englishTarget === "number" && Number.isFinite(raw.englishTarget) ? raw.englishTarget : base.englishTarget,
         englishMockResult: isPlainObject(raw.englishMockResult) && typeof raw.englishMockResult.score === "number" ? raw.englishMockResult : null,
         englishMockProgress: isPlainObject(raw.englishMockProgress) && Array.isArray(raw.englishMockProgress.answers) ? raw.englishMockProgress : null,
+        mathMockProgress: isPlainObject(raw.mathMockProgress) && Array.isArray(raw.mathMockProgress.answers) ? raw.mathMockProgress : null,
         mathScore: typeof raw.mathScore === "number" && Number.isFinite(raw.mathScore) ? raw.mathScore : null,
         mathTarget: typeof raw.mathTarget === "number" && Number.isFinite(raw.mathTarget) ? raw.mathTarget : base.mathTarget,
         mathDomainStats: isPlainObject(raw.mathDomainStats) ? raw.mathDomainStats : null,
@@ -807,6 +816,7 @@
   }
 
   function pauseMathTimer() {
+    if (!mathState.finished && !mathState.inBreak) saveMathProgress();
     window.clearInterval(mathState.timer);
     mathState.timer = null;
   }
@@ -840,8 +850,9 @@
       if (previousView === "english-mock" && view !== "english-mock") {
         pauseMockTimer();
       }
-      if (view === "math" && !mathState.finished) {
-        startMathTimer();
+      if (view === "math") {
+        syncMathView();
+        if (!mathState.finished && !mathState.inBreak) startMathTimer();
       }
       if (view === "roadmap") {
         renderRoadmapView();
@@ -1108,7 +1119,7 @@
 
     const fallbackTasks = [
       ["IELTS yoki 54 savolli Mock topshiring", "English"],
-      ["16 savolli Math diagnostikani yeching", "Math"],
+      ["44 savolli SAT Math Mock testini yeching", "Math"],
       ["Profilga AI kalitini kiriting", "AI"],
     ];
     fallbackTasks.forEach(([text, tag], idx) => {
@@ -1268,13 +1279,13 @@
       const data = readStudyData();
       const target = Math.max(500, Math.min(800, Number($("#roadmap-math-target").value) || data.mathTarget || 760));
       if (typeof data.mathScore !== "number") {
-        showToast("Avval 16 savolli Math diagnostika testini topshiring");
+        showToast("Avval 44 savolli SAT Math Mock testini topshiring");
         navigate("math");
         return;
       }
       await generateAndStoreRoadmap({
         section: "math",
-        source: "math_diag",
+        source: "math_mock",
         currentScore: data.mathScore,
         targetScore: target,
         domainStats: data.mathDomainStats || {},
@@ -1434,7 +1445,7 @@
       const p = document.createElement("p");
       p.textContent = section === "english"
         ? "Yuqoridan IELTS balingizni kiriting yoki 54 savolli Mock Test yechib shaxsiy AI rejangizni yarating."
-        : "Avval Math diagnostika testini topshiring va 'AI bilan Math Roadmap tuzish' tugmasini bosing.";
+        : "Avval 44 savolli SAT Math Mock testini topshiring va 'AI bilan Math Roadmap tuzish' tugmasini bosing.";
       emptyCard.append(h, p);
       weeksGrid.append(emptyCard);
       return;
@@ -2089,28 +2100,58 @@
     renderMockErrorReview(wrongQuestions, answers);
   }
 
-  // ==================== MATH DIAGNOSTIC (16 QUESTIONS) ====================
+  // ==================== 44-QUESTION SAT MATH MOCK TEST ====================
   function initMath() {
-    renderMathQuestion();
+    applyMathProgressFromData(readStudyData());
+
     $("#timer-toggle").addEventListener("click", (event) => {
       event.currentTarget.classList.toggle("hidden-time");
     });
+
     $("#eliminate-toggle").addEventListener("click", () => {
       mathState.eliminationMode = !mathState.eliminationMode;
       $("#answer-list").classList.toggle("elimination-mode", mathState.eliminationMode);
       $("#eliminate-toggle").textContent = mathState.eliminationMode
         ? "O‘chirishni tugatish"
         : "Variantlarni o‘chirish";
+      saveMathProgress();
     });
+
     $("#mark-review").addEventListener("click", (event) => {
-      mathState.review.has(mathState.index)
-        ? mathState.review.delete(mathState.index)
-        : mathState.review.add(mathState.index);
-      event.currentTarget.classList.toggle("marked", mathState.review.has(mathState.index));
-      showToast(mathState.review.has(mathState.index) ? "Ko‘rib chiqish uchun belgilandi" : "Belgi olib tashlandi");
+      const globalIdx = getMathGlobalIndex();
+      mathState.review.has(globalIdx)
+        ? mathState.review.delete(globalIdx)
+        : mathState.review.add(globalIdx);
+      event.currentTarget.classList.toggle("marked", mathState.review.has(globalIdx));
+      renderMathNav();
+      saveMathProgress();
+      showToast(mathState.review.has(globalIdx) ? "Ko‘rib chiqish uchun belgilandi" : "Belgi olib tashlandi");
     });
+
+    $("#prev-question").addEventListener("click", prevMathQuestion);
     $("#next-question").addEventListener("click", nextMathQuestion);
     $("#retry-math").addEventListener("click", resetMath);
+
+    $("#math-start-module-2").addEventListener("click", () => {
+      mathState.module = 2;
+      mathState.index = 0;
+      mathState.inBreak = false;
+      mathState.seconds = MATH_MODULE_SECONDS;
+      $("#math-module-break").hidden = true;
+      $("#math-results").hidden = true;
+      $("#question-stage").hidden = false;
+      $("#question-nav").hidden = false;
+      saveMathProgress();
+      renderMathQuestion();
+      startMathTimer();
+    });
+
+    $("#math-exit-btn").addEventListener("click", () => {
+      window.clearInterval(mathState.timer);
+      mathState.timer = null;
+      saveMathProgress();
+      navigate("roadmap");
+    });
 
     $("#math-build-roadmap").addEventListener("click", async () => {
       const data = readStudyData();
@@ -2120,7 +2161,7 @@
       renderRoadmapView();
       await generateAndStoreRoadmap({
         section: "math",
-        source: "math_diag",
+        source: "math_mock",
         currentScore: data.mathScore,
         targetScore: data.mathTarget || 760,
         domainStats: data.mathDomainStats || {},
@@ -2138,22 +2179,161 @@
       const delta = event.changedTouches[0].clientX - touchStart;
       if (Math.abs(delta) < 60) return;
       if (delta < 0) nextMathQuestion();
-      else if (mathState.index > 0) {
-        mathState.index -= 1;
-        renderMathQuestion();
-      }
+      else prevMathQuestion();
     }, { passive: true });
+
+    syncMathView();
+  }
+
+  function getMathGlobalIndex() {
+    return (mathState.module - 1) * MATH_MODULE_SIZE + mathState.index;
+  }
+
+  function resetMathStateOnly() {
+    mathState.module = 1;
+    mathState.index = 0;
+    mathState.answers = Array(mathQuestions.length).fill(null);
+    mathState.eliminated = mathQuestions.map(() => new Set());
+    mathState.review = new Set();
+    mathState.eliminationMode = false;
+    mathState.seconds = MATH_MODULE_SECONDS;
+    mathState.inBreak = false;
+    mathState.finished = false;
+    $("#answer-list").classList.remove("elimination-mode");
+    $("#eliminate-toggle").textContent = "Variantlarni o‘chirish";
+  }
+
+  function applyMathProgressFromData(data) {
+    const progress = data.mathMockProgress;
+    if (progress && !progress.finished && Array.isArray(progress.answers)) {
+      mathState.module = progress.module === 2 ? 2 : 1;
+      mathState.index = Math.max(0, Math.min(MATH_MODULE_SIZE - 1, Number(progress.index) || 0));
+      mathState.answers = progress.answers.length === mathQuestions.length
+        ? progress.answers.map((value) => (Number.isInteger(value) && value >= 0 && value < 4 ? value : null))
+        : Array(mathQuestions.length).fill(null);
+      mathState.eliminated = mathQuestions.map((_, questionIdx) => {
+        const stored = Array.isArray(progress.eliminated?.[questionIdx])
+          ? progress.eliminated[questionIdx]
+          : [];
+        return new Set(stored.filter((opt) => Number.isInteger(opt) && opt >= 0 && opt < 4));
+      });
+      mathState.review = new Set(
+        (Array.isArray(progress.review) ? progress.review : [])
+          .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < mathQuestions.length)
+      );
+      mathState.seconds = Math.max(30, Number(progress.seconds) || MATH_MODULE_SECONDS);
+      mathState.inBreak = Boolean(progress.inBreak);
+      mathState.eliminationMode = false;
+      mathState.finished = false;
+      return;
+    }
+
+    resetMathStateOnly();
+    if (typeof data.mathScore === "number" &&
+      Array.isArray(data.mathAnswers) &&
+      data.mathAnswers.length === mathQuestions.length) {
+      mathState.answers = data.mathAnswers.map((value) => (Number.isInteger(value) && value >= 0 && value < 4 ? value : null));
+      mathState.module = 2;
+      mathState.index = MATH_MODULE_SIZE - 1;
+      mathState.finished = true;
+    }
+  }
+
+  function buildMathResultFromData(data) {
+    if (typeof data.mathScore !== "number") return null;
+    const answers = Array.isArray(data.mathAnswers) && data.mathAnswers.length === mathQuestions.length
+      ? data.mathAnswers.map((value) => (Number.isInteger(value) && value >= 0 && value < 4 ? value : null))
+      : Array(mathQuestions.length).fill(null);
+    const rawCorrect = mathQuestions.filter((question, index) => answers[index] === question.answer).length;
+    const domainStats = {};
+    MATH_DOMAIN_KEYS.forEach((domain) => {
+      const related = mathQuestions.map((question, index) => ({ question, index }))
+        .filter((item) => item.question.key === domain);
+      const correct = related.filter((item) => answers[item.index] === item.question.answer).length;
+      domainStats[domain] = related.length ? Math.round((correct / related.length) * 100) : 0;
+    });
+    const wrongIndices = mathQuestions
+      .map((question, index) => (answers[index] === question.answer ? -1 : index))
+      .filter((index) => index !== -1);
+    return {
+      score: data.mathScore,
+      rawCorrect,
+      total: MATH_TOTAL,
+      domainStats,
+      wrongIndices,
+      answers,
+      completedAt: "",
+    };
+  }
+
+  function syncMathView(data = readStudyData()) {
+    const breakEl = $("#math-module-break");
+    const resultsEl = $("#math-results");
+    const stageEl = $("#question-stage");
+    const navEl = $("#question-nav");
+    if (mathState.finished) {
+      const result = buildMathResultFromData(data);
+      if (result) {
+        mathState.finished = true;
+        breakEl.hidden = true;
+        resultsEl.hidden = false;
+        stageEl.hidden = true;
+        navEl.hidden = true;
+        renderMathResults(result, result.answers);
+        return;
+      }
+      mathState.finished = false;
+    }
+    breakEl.hidden = !mathState.inBreak;
+    resultsEl.hidden = true;
+    stageEl.hidden = mathState.inBreak;
+    navEl.hidden = mathState.inBreak;
+    if (mathState.inBreak) {
+      updateMathTimerLabel();
+      return;
+    }
+    renderMathQuestion();
+    updateMathTimerLabel();
+  }
+
+  function saveMathProgress() {
+    if (mathState.finished) return;
+    saveStudyData({
+      mathMockProgress: {
+        module: mathState.module,
+        index: mathState.index,
+        answers: mathState.answers,
+        seconds: mathState.seconds,
+        inBreak: mathState.inBreak,
+        finished: false,
+        review: [...mathState.review],
+        eliminated: mathState.eliminated.map((set) => [...set]),
+      },
+    });
   }
 
   function renderMathQuestion() {
-    const question = mathQuestions[mathState.index];
-    $("#math-question-number").textContent = `${mathState.index + 1} / ${mathQuestions.length}`;
+    const globalIdx = getMathGlobalIndex();
+    const question = mathQuestions[globalIdx];
+    if (!question) return;
+    $("#math-question-number").textContent = `${mathState.index + 1} / ${MATH_MODULE_SIZE}`;
+    $("#math-heading").textContent = `SAT Math Mock · Modul ${mathState.module} (Jami ${globalIdx + 1}/${MATH_TOTAL})`;
     $("#question-domain").textContent = question.domain;
+    $("#math-module-badge").textContent = `Modul ${mathState.module} · ${mathState.module === 1 ? "1–22" : "23–44"}`;
     $("#question-text").textContent = question.text;
-    $("#question-support").textContent = question.support;
+    const support = $("#question-support");
+    support.textContent = question.support || "";
+    support.hidden = !question.support;
     $("#question-feedback").textContent = "";
-    $("#next-question").textContent = mathState.index === mathQuestions.length - 1 ? "Natijani ko‘rish" : "Keyingi savol";
-    $("#mark-review").classList.toggle("marked", mathState.review.has(mathState.index));
+    $("#prev-question").disabled = mathState.index === 0;
+    $("#next-question").textContent =
+      mathState.index === MATH_MODULE_SIZE - 1
+        ? mathState.module === 1
+          ? "1-modulni yakunlash"
+          : `Testni yakunlash (${MATH_TOTAL}/${MATH_TOTAL})`
+        : "Keyingi savol";
+    $("#mark-review").classList.toggle("marked", mathState.review.has(globalIdx));
+
     const answerList = $("#answer-list");
     answerList.replaceChildren();
     answerList.classList.toggle("elimination-mode", mathState.eliminationMode);
@@ -2166,9 +2346,9 @@
       button.type = "button";
       button.className = "answer-option";
       button.setAttribute("role", "radio");
-      button.setAttribute("aria-checked", String(mathState.answers[mathState.index] === optionIndex));
-      button.classList.toggle("selected", mathState.answers[mathState.index] === optionIndex);
-      button.classList.toggle("eliminated", mathState.eliminated[mathState.index].has(optionIndex));
+      button.setAttribute("aria-checked", String(mathState.answers[globalIdx] === optionIndex));
+      button.classList.toggle("selected", mathState.answers[globalIdx] === optionIndex);
+      button.classList.toggle("eliminated", mathState.eliminated[globalIdx].has(optionIndex));
       letter.textContent = String.fromCharCode(65 + optionIndex);
       text.textContent = option;
       eliminate.className = "eliminate-button";
@@ -2176,51 +2356,75 @@
       eliminate.setAttribute("aria-label", `${option} variantini o‘chirish`);
       eliminate.addEventListener("click", (event) => {
         event.stopPropagation();
-        const set = mathState.eliminated[mathState.index];
+        const set = mathState.eliminated[globalIdx];
         set.has(optionIndex) ? set.delete(optionIndex) : set.add(optionIndex);
+        saveMathProgress();
         renderMathQuestion();
       });
       button.addEventListener("click", () => {
-        if (mathState.eliminated[mathState.index].has(optionIndex)) return;
-        mathState.answers[mathState.index] = optionIndex;
+        if (mathState.eliminated[globalIdx].has(optionIndex)) return;
+        mathState.answers[globalIdx] = optionIndex;
+        saveMathProgress();
         renderMathQuestion();
-        renderQuestionNav();
       });
       button.append(letter, text, eliminate);
       answerList.append(button);
     });
-    renderQuestionNav();
+
+    renderMathNav();
   }
 
-  function renderQuestionNav() {
+  function renderMathNav() {
     const nav = $("#question-nav");
     nav.replaceChildren();
-    mathQuestions.forEach((_, index) => {
+    const offset = (mathState.module - 1) * MATH_MODULE_SIZE;
+    for (let i = 0; i < MATH_MODULE_SIZE; i += 1) {
+      const globalIdx = offset + i;
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = String(index + 1);
-      button.classList.toggle("active", index === mathState.index);
-      button.classList.toggle("answered", mathState.answers[index] !== null);
-      button.setAttribute("aria-label", `${index + 1}-savol`);
+      button.textContent = String(i + 1);
+      button.classList.toggle("active", i === mathState.index);
+      button.classList.toggle("answered", mathState.answers[globalIdx] !== null);
+      button.classList.toggle("flagged", mathState.review.has(globalIdx));
+      button.setAttribute("aria-label", `${globalIdx + 1}-savol`);
       button.addEventListener("click", () => {
-        mathState.index = index;
+        mathState.index = i;
+        saveMathProgress();
         renderMathQuestion();
       });
       nav.append(button);
-    });
+    }
+  }
+
+  function prevMathQuestion() {
+    if (mathState.index > 0) {
+      mathState.index -= 1;
+      saveMathProgress();
+      renderMathQuestion();
+    }
   }
 
   function nextMathQuestion() {
-    if (mathState.answers[mathState.index] === null) {
-      $("#question-feedback").textContent = "Avval javobni tanlang.";
+    if (mathState.index < MATH_MODULE_SIZE - 1) {
+      mathState.index += 1;
+      saveMathProgress();
+      renderMathQuestion();
       return;
     }
-    if (mathState.index < mathQuestions.length - 1) {
-      mathState.index += 1;
-      renderMathQuestion();
-    } else {
-      finishMath();
+
+    if (mathState.module === 1) {
+      window.clearInterval(mathState.timer);
+      mathState.timer = null;
+      mathState.inBreak = true;
+      saveMathProgress();
+      $("#question-stage").hidden = true;
+      $("#question-nav").hidden = true;
+      $("#math-results").hidden = true;
+      $("#math-module-break").hidden = false;
+      return;
     }
+
+    finishMath();
   }
 
   function updateMathTimerLabel() {
@@ -2230,16 +2434,27 @@
   }
 
   function startMathTimer() {
-    if (mathState.finished || mathState.seconds <= 0 || currentView !== "math") return;
+    if (mathState.finished || mathState.inBreak || mathState.seconds <= 0 || currentView !== "math") return;
     window.clearInterval(mathState.timer);
     updateMathTimerLabel();
     mathState.timer = window.setInterval(() => {
       mathState.seconds = Math.max(0, mathState.seconds - 1);
       updateMathTimerLabel();
+      if (mathState.seconds % 10 === 0) saveMathProgress();
       if (mathState.seconds === 0) {
         window.clearInterval(mathState.timer);
         mathState.timer = null;
-        finishMath();
+        if (mathState.module === 1) {
+          mathState.inBreak = true;
+          saveMathProgress();
+          $("#question-stage").hidden = true;
+          $("#question-nav").hidden = true;
+          $("#math-results").hidden = true;
+          $("#math-module-break").hidden = false;
+          showToast("1-modul vaqti tugadi");
+        } else {
+          finishMath();
+        }
       }
     }, 1000);
   }
@@ -2248,50 +2463,80 @@
     window.clearInterval(mathState.timer);
     mathState.timer = null;
     mathState.finished = true;
-    const correct = mathQuestions.filter((question, index) => mathState.answers[index] === question.answer).length;
-    const low = Math.min(800, Math.max(200, 200 + Math.round((correct / mathQuestions.length) * 60) * 10));
-    const high = Math.min(800, low + 20);
-    const estimatedScore = Math.min(800, Math.round(((low + high) / 2) / 10) * 10);
-    $("#question-stage").hidden = true;
-    $("#question-nav").hidden = true;
-    $("#math-results").hidden = false;
-    $("#math-ai-analysis").hidden = true;
-    countTo($("#result-score"), low);
-    countTo($("#result-score-high"), high);
+    mathState.inBreak = false;
 
-    const mathDomainStats = {};
-    ["algebra", "advanced", "data", "geometry"].forEach((domain) => {
-      const related = mathQuestions.map((q, index) => ({ ...q, index })).filter((q) => q.key === domain);
-      const domainCorrect = related.filter((q) => mathState.answers[q.index] === q.answer).length;
-      const percent = related.length ? Math.round((domainCorrect / related.length) * 100) : 0;
-      mathDomainStats[domain] = percent;
-      const lbl = $(`#math-bar-label-${domain}`);
-      if (lbl) lbl.textContent = `${percent}%`;
-      window.setTimeout(() => {
-        const bar = $(`[data-domain-bar="${domain}"]`);
-        if (bar) bar.style.width = `${percent}%`;
-      }, 120);
+    const rawCorrect = mathQuestions.filter((question, index) => mathState.answers[index] === question.answer).length;
+    const scaledScore = Math.min(800, Math.max(200, 200 + Math.round((rawCorrect / MATH_TOTAL) * 60) * 10));
+
+    const domainStats = {};
+    MATH_DOMAIN_KEYS.forEach((domain) => {
+      const related = mathQuestions.map((question, index) => ({ question, index }))
+        .filter((item) => item.question.key === domain);
+      const correct = related.filter((item) => mathState.answers[item.index] === item.question.answer).length;
+      domainStats[domain] = related.length ? Math.round((correct / related.length) * 100) : 0;
     });
 
     const wrongIndices = mathQuestions
-      .map((q, idx) => (mathState.answers[idx] !== q.answer ? idx : -1))
-      .filter((idx) => idx !== -1);
+      .map((question, index) => (mathState.answers[index] === question.answer ? -1 : index))
+      .filter((index) => index !== -1);
 
-    const needleProgress = (estimatedScore - 200) / 600;
-    $("#result-needle").style.transform = `rotate(${-72 + needleProgress * 144}deg)`;
-    renderErrorReview();
-    showToast("Math diagnostika yakunlandi");
+    const resultObj = {
+      score: scaledScore,
+      rawCorrect,
+      total: MATH_TOTAL,
+      domainStats,
+      wrongIndices,
+      answers: [...mathState.answers],
+      completedAt: new Date().toISOString(),
+    };
 
     const updated = saveStudyData({
-      mathScore: estimatedScore,
-      mathDomainStats,
+      mathScore: scaledScore,
+      mathDomainStats: domainStats,
       mathWrongIndices: wrongIndices,
       mathAnswers: [...mathState.answers],
+      mathMockProgress: null,
     });
     const history = pushScoreSnapshot(updated);
     saveStudyData({ scoreHistory: history });
+
+    renderMathResults(resultObj, mathState.answers);
     renderRoadmapView();
     refreshDashboardAndProgress();
+    showToast(`44 savolli SAT Math Mock yakunlandi: ${scaledScore}/800`);
+  }
+
+  function renderMathResults(result, answers) {
+    $("#question-stage").hidden = true;
+    $("#question-nav").hidden = true;
+    $("#math-module-break").hidden = true;
+    $("#math-results").hidden = false;
+    $("#math-ai-analysis").hidden = true;
+
+    countTo($("#result-score"), result.score);
+    $("#math-raw-summary").textContent = `${result.rawCorrect} / ${MATH_TOTAL} to‘g‘ri javob`;
+
+    MATH_DOMAIN_KEYS.forEach((domain) => {
+      const pct = Math.max(0, Math.min(100, Number(result.domainStats?.[domain]) || 0));
+      const label = $(`#math-bar-label-${domain}`);
+      if (label) label.textContent = `${pct}%`;
+      const bar = $(`[data-domain-bar="${domain}"]`);
+      if (bar) bar.style.width = "0%";
+      window.setTimeout(() => {
+        const targetBar = $(`[data-domain-bar="${domain}"]`);
+        if (targetBar) targetBar.style.width = `${pct}%`;
+      }, 120);
+    });
+
+    const needleProgress = (Number(result.score) - 200) / 600;
+    const needle = $("#result-needle");
+    if (needle) needle.style.transform = `rotate(${-72 + needleProgress * 144}deg)`;
+
+    const wrongQuestions = mathQuestions
+      .map((question, index) => ({ question, index }))
+      .filter((item) => answers[item.index] !== item.question.answer)
+      .map((item) => ({ ...item.question, idx: item.index }));
+    renderErrorReview(wrongQuestions, answers);
   }
 
   async function runMathAiAnalysis() {
@@ -2301,19 +2546,19 @@
     box.hidden = false;
     box.textContent = window.CompuAI.hasApiKey() ? "AI xatolarni tahlil qilmoqda…" : "Xatolar tahlili tayyorlanmoqda…";
 
-    const savedAnswers = Array.isArray(data.mathAnswers) && data.mathAnswers.length === mathQuestions.length
+    const savedAnswers = Array.isArray(data.mathAnswers) && data.mathAnswers.length === MATH_TOTAL
       ? data.mathAnswers
       : mathState.answers;
-    const wrongQuestions = (data.mathWrongIndices || [])
-      .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < mathQuestions.length)
-      .map((idx) => {
-        const q = mathQuestions[idx];
-        const userAns = Number.isInteger(savedAnswers[idx]) ? savedAnswers[idx] : null;
+    const wrongQuestions = mathQuestions
+      .map((question, index) => ({ question, index }))
+      .filter((item) => savedAnswers[item.index] !== item.question.answer)
+      .map((item) => {
+        const userAns = Number.isInteger(savedAnswers[item.index]) ? savedAnswers[item.index] : null;
         return {
-          domain: q.domain,
-          text: q.text,
-          userChoice: userAns === null ? "Belgilanmagan" : q.options[userAns],
-          correctChoice: q.options[q.answer],
+          domain: item.question.domain,
+          text: item.question.text,
+          userChoice: userAns === null ? "Belgilanmagan" : item.question.options[userAns],
+          correctChoice: item.question.options[item.question.answer],
         };
       });
 
@@ -2347,33 +2592,38 @@
   }
 
   function resetMath() {
-    mathState.index = 0;
-    mathState.answers.fill(null);
-    mathState.eliminated = mathQuestions.map(() => new Set());
-    mathState.review.clear();
-    mathState.eliminationMode = false;
-    mathState.seconds = 1200;
-    mathState.finished = false;
-    $("#answer-list").classList.remove("elimination-mode");
-    $("#eliminate-toggle").textContent = "Variantlarni o‘chirish";
-    $("#timer-value").textContent = "20:00";
+    window.clearInterval(mathState.timer);
+    mathState.timer = null;
+    resetMathStateOnly();
+    saveStudyData({ mathMockProgress: null });
     $("#question-stage").hidden = false;
     $("#question-nav").hidden = false;
+    $("#math-module-break").hidden = true;
     $("#math-results").hidden = true;
     $("#math-ai-analysis").hidden = true;
     $("#error-review").replaceChildren();
     $$("[data-domain-bar]").forEach((bar) => {
       bar.style.width = "0";
     });
+    $("#result-score").textContent = "0";
+    $("#math-raw-summary").textContent = `0 / ${MATH_TOTAL} to‘g‘ri javob`;
+    updateMathTimerLabel();
     renderMathQuestion();
+    saveMathProgress();
     startMathTimer();
   }
 
-  function renderErrorReview() {
+  function renderErrorReview(wrongQuestions = [], answers = mathState.answers) {
     const review = $("#error-review");
     review.replaceChildren();
-    mathQuestions.forEach((question, index) => {
-      if (mathState.answers[index] === question.answer) return;
+    if (!wrongQuestions.length) {
+      const message = document.createElement("p");
+      message.textContent = "Barcha savollarga to‘g‘ri javob berdingiz.";
+      review.append(message);
+      return;
+    }
+    wrongQuestions.forEach((question) => {
+      const index = question.idx;
       const card = document.createElement("article");
       const label = document.createElement("span");
       const title = document.createElement("h3");
@@ -2381,8 +2631,8 @@
       card.className = "error-review-card";
       label.className = "tag warning";
       label.textContent = question.domain;
-      title.textContent = question.text;
-      const selected = mathState.answers[index];
+      title.textContent = `${index + 1}-savol: ${question.text}`;
+      const selected = Array.isArray(answers) && Number.isInteger(answers[index]) ? answers[index] : null;
       copy.textContent = selected === null
         ? `Javob berilmadi. To‘g‘ri: ${question.options[question.answer]}. ${question.explanation}`
         : `Siz: ${question.options[selected]}. To‘g‘ri: ${question.options[question.answer]}. ${question.explanation}`;
@@ -2396,7 +2646,7 @@
       addBtn.addEventListener("click", () => {
         addMistakeEntry({
           tag: question.domain,
-          title: question.text.slice(0, 80),
+          title: `Math #${index + 1}: ${question.text.slice(0, 70)}`,
           note: question.explanation,
           section: "Math",
         });
@@ -2407,11 +2657,6 @@
       card.append(label, title, copy, addBtn);
       review.append(card);
     });
-    if (!review.children.length) {
-      const message = document.createElement("p");
-      message.textContent = "Barcha savollarga to‘g‘ri javob berdingiz.";
-      review.append(message);
-    }
   }
 
   // ==================== SKILLS VIEW (SYNCED WITH ROADMAP) ====================
@@ -3113,6 +3358,42 @@
     return progress;
   }
 
+  function validateImportedMathMockProgress(value) {
+    if (!isPlainObject(value)) invalidImport();
+    assertKnownKeys(value, [
+      "module",
+      "index",
+      "answers",
+      "seconds",
+      "inBreak",
+      "finished",
+      "review",
+      "eliminated",
+    ]);
+    if (value.module !== 1 && value.module !== 2) invalidImport();
+    if (!Array.isArray(value.answers) || value.answers.length !== mathQuestions.length) invalidImport();
+    const progress = {
+      module: value.module,
+      index: readImportInteger(value.index, 0, MATH_MODULE_SIZE - 1),
+      answers: value.answers.map((answer) => (answer === null ? null : readImportInteger(answer, 0, 3))),
+      seconds: readImportNumber(value.seconds, 0, MATH_MODULE_SECONDS),
+      inBreak: readImportBoolean(value.inBreak),
+      finished: readImportBoolean(value.finished),
+    };
+    if (value.review !== undefined) {
+      if (!Array.isArray(value.review) || value.review.length > mathQuestions.length) invalidImport();
+      progress.review = value.review.map((idx) => readImportInteger(idx, 0, mathQuestions.length - 1));
+    }
+    if (value.eliminated !== undefined) {
+      if (!Array.isArray(value.eliminated) || value.eliminated.length !== mathQuestions.length) invalidImport();
+      progress.eliminated = value.eliminated.map((options) => {
+        if (!Array.isArray(options) || options.length > 4) invalidImport();
+        return options.map((option) => readImportInteger(option, 0, 3));
+      });
+    }
+    return progress;
+  }
+
   function validateImportedQuiz(value) {
     if (!isPlainObject(value)) invalidImport();
     assertRequiredKeys(value, ["date", "order", "index", "score", "answered", "selected"]);
@@ -3138,6 +3419,7 @@
       "englishTarget",
       "englishMockResult",
       "englishMockProgress",
+      "mathMockProgress",
       "mathScore",
       "mathTarget",
       "mathDomainStats",
@@ -3171,6 +3453,11 @@
     }
     if (study.englishMockProgress !== undefined) {
       normalized.englishMockProgress = study.englishMockProgress === null ? null : validateImportedMockProgress(study.englishMockProgress);
+    }
+    if (study.mathMockProgress !== undefined) {
+      normalized.mathMockProgress = study.mathMockProgress === null
+        ? null
+        : validateImportedMathMockProgress(study.mathMockProgress);
     }
     if (study.mathScore !== undefined) {
       normalized.mathScore = study.mathScore === null ? null : readImportNumber(study.mathScore, 200, 800);
@@ -3297,6 +3584,8 @@
       $("#roadmap-ielts-score").value = String(data.ieltsScore);
     }
     renderSkillsResult(data);
+    applyMathProgressFromData(data);
+    syncMathView(data);
     renderRoadmapView();
     refreshDashboardAndProgress();
   }

@@ -485,8 +485,8 @@
             <div class="roadmap-setup-head">
               <div>
                 <p class="eyebrow">SAT Math</p>
-                <h3>Math diagnostika asosida shaxsiy reja</h3>
-                <p class="helper-note">16 savolli Math diagnostika testi Algebra, Advanced Math, Data Analysis va Geometry bo‘yicha kuchli va zaif tomonlaringizni aniqlaydi.</p>
+                <h3>SAT Math Mock asosida shaxsiy reja</h3>
+                <p class="helper-note">44 savolli SAT Math Mock testi (2 modul × 22 savol, 35 daqiqa / modul) Algebra, Advanced Math, Problem-Solving &amp; Data Analysis va Geometry &amp; Trigonometry bo‘yicha kuchli va zaif tomonlaringizni aniqlaydi.</p>
               </div>
             </div>
             <div class="inline-fields">
@@ -500,7 +500,7 @@
               </label>
             </div>
             <div class="roadmap-actions">
-              <button class="button button-primary" type="button" id="start-math-from-roadmap">Math diagnostika testini boshlash</button>
+              <button class="button button-primary" type="button" id="start-math-from-roadmap">44 savolli SAT Math Mock testini boshlash</button>
               <button class="button button-quiet" type="button" id="generate-math-roadmap">AI bilan Math Roadmap tuzish</button>
             </div>
           </div>
@@ -628,38 +628,58 @@
 
         <section class="view math-view" data-view-panel="math" aria-labelledby="math-heading">
           <div class="math-topbar glass">
-            <div><span class="question-number" id="math-question-number">1 / 16</span><strong id="math-heading">Math diagnostika</strong></div>
+            <div>
+              <span class="question-number" id="math-question-number">1 / 22</span>
+              <strong id="math-heading">SAT Math Mock · Modul 1</strong>
+            </div>
             <button class="timer" type="button" id="timer-toggle" aria-label="Taymerni yashirish">
               <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" /><path d="M22 4a18 18 0 0 1 15 28" /></svg>
-              <span id="timer-value">20:00</span>
+              <span id="timer-value">35:00</span>
             </button>
             <div class="math-tools">
               <button class="icon-button" type="button" id="mark-review" aria-label="Ko‘rib chiqish uchun belgilash"><svg><use href="#i-flag"></use></svg></button>
               <a class="button button-quiet desmos-link" href="https://www.desmos.com/calculator" target="_blank" rel="noopener noreferrer">Desmos</a>
               <a class="button button-quiet bluebook-link" href="https://bluebook.collegeboard.org/" target="_blank" rel="noopener noreferrer">Bluebook</a>
+              <button class="button button-quiet" type="button" id="math-exit-btn">Roadmapga qaytish</button>
             </div>
           </div>
           <div class="question-stage solid-card" id="question-stage">
             <div class="question-copy">
-              <p class="eyebrow" id="question-domain">Algebra</p>
+              <div class="mock-meta-row">
+                <p class="eyebrow" id="question-domain">Algebra</p>
+                <span class="tag" id="math-module-badge">1-modul · 1–22</span>
+              </div>
               <h2 id="question-text"></h2>
-              <p id="question-support"></p>
+              <p id="question-support" hidden></p>
             </div>
             <div class="answer-list" id="answer-list" role="radiogroup" aria-label="Javob variantlari"></div>
             <div class="question-controls">
               <button class="button button-quiet" type="button" id="eliminate-toggle">Variantlarni o‘chirish</button>
               <p id="question-feedback" role="status" aria-live="polite"></p>
-              <button class="button button-primary" type="button" id="next-question">Keyingi savol</button>
+              <div class="mock-nav-buttons">
+                <button class="button button-quiet" type="button" id="prev-question">Oldingi</button>
+                <button class="button button-primary" type="button" id="next-question">Keyingi savol</button>
+              </div>
             </div>
           </div>
           <div class="question-nav glass" id="question-nav" aria-label="Savollar navigatsiyasi"></div>
+          <div class="math-results solid-card" id="math-module-break" hidden>
+            <p class="eyebrow">1-modul yakunlandi</p>
+            <h2>2-modulga tayyormisiz?</h2>
+            <p class="helper-note">1-moduldagi 22 ta savol saqlandi. Endi 2-modul (22 savol · 35 daqiqa) boshlanadi.</p>
+            <button class="button button-primary" type="button" id="math-start-module-2">2-modulni boshlash</button>
+          </div>
           <div class="math-results solid-card" id="math-results" hidden>
-            <div><p class="eyebrow">Diagnostika yakunlandi</p><h2><span id="result-score">0</span>–<span id="result-score-high">0</span></h2><p>Taxminiy SAT Math oralig‘i</p></div>
+            <div>
+              <p class="eyebrow">44 savolli SAT Math Mock yakunlandi</p>
+              <h2><span id="result-score">0</span> <small class="score-unit">/ 800</small></h2>
+              <p id="math-raw-summary">0 / 44 to‘g‘ri javob</p>
+            </div>
             <div class="domain-bars">
               <label>Algebra <span id="math-bar-label-algebra">0%</span> <span><i data-domain-bar="algebra"></i></span></label>
               <label>Advanced Math <span id="math-bar-label-advanced">0%</span> <span><i data-domain-bar="advanced"></i></span></label>
-              <label>Problem-Solving &amp; Data <span id="math-bar-label-data">0%</span> <span><i data-domain-bar="data"></i></span></label>
-              <label>Geometry &amp; Trig <span id="math-bar-label-geometry">0%</span> <span><i data-domain-bar="geometry"></i></span></label>
+              <label>Problem-Solving &amp; Data Analysis <span id="math-bar-label-data">0%</span> <span><i data-domain-bar="data"></i></span></label>
+              <label>Geometry &amp; Trigonometry <span id="math-bar-label-geometry">0%</span> <span><i data-domain-bar="geometry"></i></span></label>
             </div>
             <div class="result-gauge" aria-label="Math balli o‘lchovi">
               <span></span><i id="result-needle"></i><b>200</b><b>800</b>

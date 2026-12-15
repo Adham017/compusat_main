@@ -314,19 +314,19 @@
       ["Foizlar, Nisbatlar va Statistika", "Problem-Solving & Data Analysis da xatosiz natija", 6, "Data Analysis", ["Foiz o‘zgarishi (percent change) 20 ta masala", "Mean, median, standard deviation tahlili", "Ehtimollik va ikki tomonlama jadvallar", "Scatterplot va line of best fit mashqlari"]],
       ["Geometriya va Trigonometriya", "Burchaklar, uchburchaklar, aylana va sin/cos", 7, "Geometry & Trig", ["Pifagor va maxsus uchburchaklar (30-60-90)", "Aylana tenglamasi va yoy uzunligi", "sin/cos/tan va radian-gradus o‘girish", "20 ta aralash geometriya testi"]],
       [`Zaif mavzular sprinti: ${weakMath[0]}`, `${weakMath.join(" va ")} bo‘yicha ballni ko‘tarish`, 8, weakMath[0], [`${weakMath[0]} bo‘yicha 30 ta qiyin savol`, `${weakMath[1] || "Advanced Math"} bo‘yicha 20 ta savol`, "Desmos shortcut larini tezlikda qo‘llash", "To‘liq 22+22 savolli Math vaqtli test"]],
-      [`${targetScore}+ Yakuniy Math tayyorgarlik`, "Vaqt boshqaruvi va diqqat xatolarini bartaraf etish", 6, "Exam Ready", ["Barcha xato daftaridagi Math savollarni yechish", "Yakuniy 16 savolli nazorat testi", "Formula va Desmos chek-listini ko‘rish", "Imtihon kuni ritmini rejalashtirish"]],
+      [`${targetScore}+ Yakuniy Math tayyorgarlik`, "Vaqt boshqaruvi va diqqat xatolarini bartaraf etish", 6, "Exam Ready", ["Barcha xato daftaridagi Math savollarni yechish", "Yakuniy 44 savolli SAT Math Mock testini qayta topshirish", "Formula va Desmos chek-listini ko‘rish", "Imtihon kuni ritmini rejalashtirish"]],
     ];
 
     return {
       section: "math",
-      source: "math_diag",
-      sourceLabel: "Math Diagnostika",
+      source: "math_mock",
+      sourceLabel: "SAT Math Mock",
       currentScore,
       targetScore,
       generatedBy: "local",
       createdAt: new Date().toISOString(),
       title: "SAT Math 8 haftalik reja",
-      summary: `Math diagnostika natijangiz (${currentScore}/800) asosida ${targetScore} ballga chiqish uchun ${weakMath.join(" va ")} yo‘nalishlari va Desmos strategiyasi birinchi o‘ringa qo‘yildi.`,
+      summary: `SAT Math Mock natijangiz (${currentScore}/800) asosida ${targetScore} ballga chiqish uchun ${weakMath.join(" va ")} yo‘nalishlari va Desmos strategiyasi birinchi o‘ringa qo‘yildi.`,
       focusAreas: [...weakMath, "Desmos Strategiya", "No-careless errors"],
       weeks: mathWeeks.map(([title, goal, hours, focus, tasks], index) => ({
         week: index + 1,
@@ -354,7 +354,7 @@
 
 Ma'lumotlar:
 - Bo‘lim: ${params.section === "english" ? "SAT English (Reading & Writing)" : "SAT Math"}
-- Manba: ${params.source === "ielts" ? `IELTS ${params.ieltsScore}` : params.source === "mock54" ? "54 savolli English Mock Test" : "Math diagnostika testi"}
+- Manba: ${params.source === "ielts" ? `IELTS ${params.ieltsScore}` : params.source === "mock54" ? "54 savolli English Mock Test" : params.source === "math_mock" ? "44 savolli SAT Math Mock Test" : "Math diagnostika testi"}
 - Joriy taxminiy ball: ${params.currentScore} / 800
 - Maqsad ball: ${params.targetScore} / 800
 ${domainText ? `- Domenlar natijasi: ${domainText}` : ""}
@@ -420,7 +420,7 @@ Muhim: "weeks" massivida aniq 8 ta hafta (week 1 dan 8 gacha) va har bir haftada
       `${idx + 1}. [${q.domain}] Savol: ${q.text.slice(0, 120)} | Talaba javobi: ${q.userChoice} | To‘g‘ri javob: ${q.correctChoice}`
     ).join("\n");
 
-    const prompt = `Talaba SAT ${section === "english" ? "English (54 savolli Mock)" : "Math Diagnostika"} testidan ${score}/800 ball oldi.
+    const prompt = `Talaba SAT ${section === "english" ? "English (54 savolli Mock)" : "Math (44 savolli SAT Math Mock)"} testidan ${score}/800 ball oldi.
 Domen natijalari: ${JSON.stringify(domainStats)}
 Xato qilingan savollar (namuna):
 ${sampleWrong}
