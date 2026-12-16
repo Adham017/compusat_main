@@ -20,13 +20,6 @@
     ],
   };
 
-  const IELTS_SKILLS = [
-    { key: "reading", label: "Reading" },
-    { key: "listening", label: "Listening" },
-    { key: "writing", label: "Writing" },
-    { key: "speaking", label: "Speaking" },
-  ];
-
   const MATH_DOMAINS = [
     { key: "algebra", label: "Algebra" },
     { key: "advanced", label: "Advanced Math" },
@@ -111,41 +104,6 @@
     ],
   };
 
-  const IELTS_ACTIVITIES = {
-    reading: [
-      ["Complete 13 Reading questions (True/False/Not Given + matching headings)", "11/13 correct in 20 minutes"],
-      ["Read one Passage 2 and answer 13 questions under a 20-minute timer", "10/13 correct; underline the evidence for each answer"],
-      ["Practise 10 matching-information and summary-completion questions", "8/10 correct"],
-      ["Analyse 6 wrong Reading answers and write why each distractor was tempting", "6/6 explained in your own words"],
-      ["Skim 2 passages in 6 minutes and write a 3-sentence summary of each", "main idea correct in both summaries"],
-      ["Redo 10 Reading questions you previously missed", "10/10 on the second attempt"],
-    ],
-    listening: [
-      ["Complete 10 Listening Part 3 multiple-choice questions", "8/10 correct; note every distractor"],
-      ["Practise 10 form-completion and note-completion questions", "9/10 correct; respect the word limit"],
-      ["Listen to one lecture twice and answer 10 questions", "8/10 on the second listen; write the signal words you heard"],
-      ["Complete 10 map-labelling and matching questions", "8/10 correct"],
-      ["Review spelling errors from your last Listening set", "rewrite 20 misspelled answers correctly"],
-      ["Redo 10 Listening questions you previously missed", "10/10 on the second attempt"],
-    ],
-    writing: [
-      ["Write one Task 2 opinion essay (250+ words) in 35 minutes", "clear thesis, 2 developed body paragraphs, 5+ linking phrases"],
-      ["Write one Task 1 report (150+ words) describing a chart", "overview, key figures and comparisons in 20 minutes"],
-      ["Rewrite one previous Task 2 essay and improve coherence", "add one concrete example per body paragraph"],
-      ["Practise 5 complex sentence patterns (relative clauses, conditionals)", "5/5 correct and used in a paragraph"],
-      ["Plan 3 Task 2 essays as 5-minute outlines, then write the full introduction for one of them", "3 outlines with a thesis and 2 main ideas, plus one 60+ word introduction"],
-      ["Rewrite 8 sentences with accurate articles and prepositions", "8/8 correct"],
-    ],
-    speaking: [
-      ["Record 3 Speaking Part 2 answers and replay each one, noting 2 fixes per answer", "3 answers with 5+ linking phrases; 6 fixes written down"],
-      ["Practise 10 Speaking Part 1 questions with 2-sentence answers", "fluent answers with no long pauses"],
-      ["Record a Part 3 discussion on education, then replay it and correct 5 sentences", "reasons and examples for 4 answers; 5 corrections written"],
-      ["Shadow a band-8 sample answer and copy its intonation and linking phrases", "repeat the sample until 10 linking phrases are used naturally"],
-      ["Review your recordings and list 5 repeated grammar errors", "5 errors written with corrected versions"],
-      ["Record a full 2-minute answer on a new cue card, then replay it once", "1 minute 50 seconds to 2 minutes without stopping"],
-    ],
-  };
-
   const MATH_MOCKS = {
     algebra: ["Take a timed 22-question Algebra module with a timer", "18/22 correct; flag every guess"],
     advanced: ["Take a timed 22-question Advanced Math module with a timer", "18/22 correct; skip nothing"],
@@ -160,24 +118,16 @@
     expression: ["Take a timed 27-question R&W module with a timer", "23/27 correct"],
   };
 
-  const IELTS_MOCKS = {
-    reading: ["Take a timed 2-passage Reading test (26 questions) with a timer", "20/26 correct; record the time spent on each passage"],
-    listening: ["Take a timed 40-question Listening test with a timer", "32/40 correct; check spelling"],
-    writing: ["Write a full Task 2 essay under exam conditions", "250+ words, clear thesis and 2 developed body paragraphs"],
-    speaking: ["Complete a full Speaking mock (Parts 1-3) with a timer", "all 3 parts complete; note 3 pronunciation fixes"],
-  };
-
-  const IELTS_FULL_MOCKS = {
-    reading: ["Take a full 40-question Reading test in one sitting with a timer", "band 6.5+; log the time spent on each of the 3 passages"],
-    listening: ["Take a full 40-question Listening test in one sitting with a timer", "32/40 correct; check the spelling of every answer"],
-    writing: ["Complete a full Writing test (Task 1 + Task 2) in one sitting", "both tasks finished; Task 2 at 250+ words with a clear position"],
-    speaking: ["Complete a full 14-minute Speaking mock (Parts 1-3) with a timer", "all 3 parts complete; note 3 pronunciation and fluency fixes"],
-  };
-
   const FULL_MOCKS = {
     math: ["Take a full 44-question SAT Math Mock in one sitting with a timer", "record every domain score and flag each guess"],
     sat_rw: ["Take a full 54-question English Mock in one sitting with a timer", "record every domain score and flag uncertain answers"],
   };
+
+  const GENERAL_ENGLISH_BASE = [
+    ["Review 15 academic words from your Listening transcripts and use 10 in sentences", "10 correct sentences"],
+    ["Read one R&W passage aloud for 10 minutes and record yourself", "clear pronunciation of 20+ words; note 3 fixes"],
+    ["Shadow a short English audio clip for 10 minutes", "10 minutes recorded; 5 phrases repeated accurately"],
+  ];
 
   const REVIEW_ACTIVITIES = [
     ["Redo 10 questions you missed this week", "10/10 on the second attempt"],
@@ -298,6 +248,71 @@
     return Math.max(5, Math.round(Number(value) / 5) * 5);
   }
 
+  // IELTS bands are only an INPUT for the student's current English level.
+  // Reading feeds Information & Ideas / Craft & Structure, Writing feeds
+  // Standard English Conventions / Expression of Ideas, and Listening and
+  // Speaking (not tested on the SAT) get a very small general-English weight.
+  const IELTS_SKILL_WEIGHTS = {
+    reading: 0.45,
+    writing: 0.45,
+    listening: 0.05,
+    speaking: 0.05,
+  };
+
+  function estimateSatRwFromIelts(ieltsScore, skillScores = {}) {
+    const overallInput = Number(ieltsScore);
+    const overall = clamp(Number.isFinite(overallInput) ? overallInput : 6, 0, 9);
+    const raw = skillScores && typeof skillScores === "object" ? skillScores : {};
+    const band = (key) => {
+      const value = Number(raw[key]);
+      return Number.isFinite(value) && value >= 0 && value <= 9 ? Math.round(value * 2) / 2 : overall;
+    };
+    const skills = {
+      reading: band("reading"),
+      writing: band("writing"),
+      listening: band("listening"),
+      speaking: band("speaking"),
+    };
+    const weightedBand = Object.keys(IELTS_SKILL_WEIGHTS)
+      .reduce((sum, key) => sum + skills[key] * IELTS_SKILL_WEIGHTS[key], 0);
+    // The overall band still anchors the estimate so a single very low or very
+    // high skill band cannot swing the score on its own.
+    const blendedBand = weightedBand * 0.75 + overall * 0.25;
+    const estimatedScore = clamp(Math.round(ieltsToSatRW(blendedBand) / 10) * 10, 200, 800);
+    const pctFor = (value) => clamp(Math.round((((ieltsToSatRW(value) - 200) / 600) * 100)), 5, 95);
+    const domainStats = {
+      craft: pctFor((skills.reading * 2 + overall) / 3),
+      info: pctFor(skills.reading),
+      conventions: pctFor(skills.writing),
+      expression: pctFor((skills.writing * 2 + overall) / 3),
+    };
+    return {
+      overall,
+      skills,
+      estimatedScore,
+      domainStats,
+      official: false,
+      label: "rough estimate, not an official conversion",
+    };
+  }
+
+  // Bigger point gap = longer fundamentals phase. The last two weeks are
+  // always full timed mocks plus review.
+  function scheduleForGap(weekCount, gap) {
+    const safeWeeks = clamp(Math.round(Number(weekCount) || DEFAULT_WEEK_COUNT), MIN_WEEK_COUNT, MAX_WEEK_COUNT);
+    const safeGap = clamp(Number(gap) || 0, 0, 600);
+    const share = clamp(0.35 + (safeGap / 600) * 0.35, 0.35, 0.7);
+    const maxFundamentals = Math.max(1, safeWeeks - (safeWeeks >= 6 ? 3 : 2));
+    const fundamentalsWeeks = clamp(Math.round(safeWeeks * share), 1, maxFundamentals);
+    return {
+      gap: safeGap,
+      share,
+      fundamentalsWeeks,
+      intensity: safeGap >= 200 ? "high" : safeGap >= 100 ? "medium" : "low",
+      pointsPerWeek: Math.round((safeGap / safeWeeks) * 10) / 10,
+    };
+  }
+
   function formatDate(iso) {
     if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
     const date = new Date(`${iso}T00:00:00`);
@@ -385,85 +400,8 @@
     };
   }
 
-  function buildIeltsInput(params) {
-    const missing = [];
-    const overall = clamp(Number(params.ieltsScore) || 6, 0, 9);
-    const rawScores = params.ieltsScores && typeof params.ieltsScores === "object" ? params.ieltsScores : {};
-    const scores = { overall };
-    IELTS_SKILLS.forEach(({ key, label }) => {
-      const value = Number(rawScores[key]);
-      if (Number.isFinite(value) && value >= 0 && value <= 9) {
-        scores[key] = value;
-      } else {
-        scores[key] = overall;
-        missing.push(`${label} band was not provided, so your overall band (${overall.toFixed(1)}) is used.`);
-      }
-    });
-
-    const targetRaw = Number(params.ieltsTargetBand);
-    let targetBand = Number.isFinite(targetRaw) ? clamp(targetRaw, 0, 9) : Math.min(9, Math.max(6.5, overall + 0.5));
-    if (targetBand <= overall && overall < 9) {
-      targetBand = Math.min(9, overall + 0.5);
-      missing.push(`Your target band must be above your current band, so ${targetBand.toFixed(1)} is used.`);
-    }
-
-    const examDate = cleanText(params.examDate, 10);
-    const weekCount = weekCountFrom(params, examDate);
-    const minutesPerDay = minutesPerDayFrom(params);
-    if (!examDate) missing.push("No exam date was set, so an 8-week timeline is used.");
-    if (!Number.isFinite(Number(params.minutesPerDay)) || Number(params.minutesPerDay) <= 0) {
-      missing.push(`No daily study time was set, so ${minutesPerDay} minutes per day is assumed.`);
-    }
-
-    const weakAreas = IELTS_SKILLS
-      .map((skill) => ({ ...skill, band: scores[skill.key] }))
-      .sort((a, b) => a.band - b.band || IELTS_SKILLS.findIndex((s) => s.key === a.key) - IELTS_SKILLS.findIndex((s) => s.key === b.key));
-    const weakest = weakAreas[0];
-    const skillsText = weakAreas.map((item) => `${item.label} ${item.band.toFixed(1)}`).join(", ");
-    const weakQuestionTypes = cleanList(
-      [
-        ...(Array.isArray(params.weakQuestionTypes) ? params.weakQuestionTypes : []),
-        ...mistakeTopics(params.mistakes, "english"),
-      ],
-      8,
-      60
-    );
-
-    const levelName = overall < 5.5 ? "Foundation" : overall < 6.5 ? "Intermediate" : overall < 7 ? "Upper-intermediate" : "Advanced";
-    const summary = `You are at IELTS ${overall.toFixed(1)} (${skillsText}). ${weakest.label} is your weakest skill, so it gets the most minutes. This ${weekCount}-week plan targets band ${targetBand.toFixed(1)}${examDate ? ` by ${formatDate(examDate)}` : ""}, with concrete daily tasks, weekly timed mocks and one review day per week.${weakQuestionTypes.length ? ` Extra focus: ${weakQuestionTypes.join(", ")}.` : ""}`;
-
-    return {
-      track: "ielts",
-      section: "english",
-      source: "ielts",
-      sourceLabel: "IELTS diagnostic",
-      currentScore: ieltsToSatRW(overall),
-      targetScore: ieltsToSatRW(targetBand),
-      ieltsScores: scores,
-      ieltsTargetBand: targetBand,
-      levelName,
-      examDate,
-      weekCount,
-      minutesPerDay,
-      weakAreas,
-      weakQuestionTypes,
-      mistakeTopics: mistakeTopics(params.mistakes, "english"),
-      missing,
-      focusAreas: [
-        ...weakAreas.slice(0, 2).map((item) => item.label),
-        `Band ${targetBand.toFixed(1)} target`,
-        "Timed practice",
-        "Error log",
-      ],
-      title: `IELTS ${weekCount}-Week Plan: Band ${overall.toFixed(1)} to ${targetBand.toFixed(1)}`,
-      summary,
-    };
-  }
-
   function buildSatEnglishInput(params) {
     const missing = [];
-    const currentScore = clamp(Number(params.currentScore) || 500, 200, 800);
-    const targetScore = clamp(Number(params.targetScore) || 720, 200, 800);
     const examDate = cleanText(params.examDate, 10);
     const weekCount = weekCountFrom(params, examDate);
     const minutesPerDay = minutesPerDayFrom(params);
@@ -472,35 +410,75 @@
       missing.push(`No daily study time was set, so ${minutesPerDay} minutes per day is assumed.`);
     }
 
-    const domainStats = params.domainStats && typeof params.domainStats === "object" ? params.domainStats : null;
+    const source = params.source === "mock54" && Number.isFinite(Number(params.currentScore))
+      ? "mock54"
+      : "ielts_estimate";
+    const hasMock = source === "mock54";
+    const ielts = hasMock ? null : estimateSatRwFromIelts(params.ieltsScore, params.ieltsScores);
+    if (!hasMock) {
+      const hasSkillBand = ["reading", "writing", "listening", "speaking"]
+        .some((key) => Number.isFinite(Number(params.ieltsScores && params.ieltsScores[key])));
+      if (!hasSkillBand) {
+        missing.push("No skill bands were provided, so your overall band is used for all four skills.");
+      }
+    }
+    const currentScore = clamp(
+      hasMock ? Number(params.currentScore) : ielts.estimatedScore,
+      200,
+      800
+    );
+    const targetScore = clamp(Number(params.targetScore) || 720, 200, 800);
+    const gap = Math.max(0, targetScore - currentScore);
+    const schedule = scheduleForGap(weekCount, gap);
+
+    const domainStats = hasMock
+      ? (params.domainStats && typeof params.domainStats === "object" ? params.domainStats : null)
+      : ielts.domainStats;
     const weak = buildWeakAreas(SAT_RW_DOMAINS, domainStats, Boolean(domainStats));
-    if (weak.missing) missing.push("No per-domain mock breakdown was found, so the plan starts with Craft & Structure and Information & Ideas.");
+    if (weak.missing) {
+      missing.push("No per-domain breakdown was found, so the plan starts with Craft & Structure and Information & Ideas.");
+    }
     const missedTopics = cleanList(params.missedTopics, 8, 60);
     const topics = mistakeTopics(params.mistakes, "english");
+    const extraTopics = [...new Set([...missedTopics, ...topics])].slice(0, 8);
 
     const levelName = currentScore < 540 ? "Foundation" : currentScore < 660 ? "Intermediate" : "Advanced";
-    const summary = `Your 54-question English Mock score is ${currentScore}/800. ${weak.areas[0].label} is your weakest domain${weak.areas[0].hasScore ? ` (${weak.areas[0].pct}% correct)` : ""}, so it gets the most minutes. This ${weekCount}-week plan targets ${targetScore}/800${examDate ? ` by ${formatDate(examDate)}` : ""}, with concrete daily tasks, weekly timed modules and one review day per week.${missedTopics.concat(topics).length ? ` Extra focus: ${[...new Set([...missedTopics, ...topics])].slice(0, 5).join(", ")}.` : ""}`;
+    const sourceText = hasMock
+      ? `Your 54-question English Mock score is ${currentScore}/800.`
+      : `Your IELTS bands suggest a current SAT R&W score of about ${currentScore}/800 (a rough estimate, not an official conversion).`;
+    const ieltsText = ielts
+      ? ` IELTS ${ielts.skills.reading.toFixed(1)} Reading maps to Information & Ideas and Craft & Structure, IELTS ${ielts.skills.writing.toFixed(1)} Writing maps to Standard English Conventions and Expression of Ideas, and Listening/Speaking only inform the general English base.`
+      : "";
+    const gapText = ` The gap to your ${targetScore}/800 target is ${gap} points over ${weekCount} weeks${schedule.pointsPerWeek ? ` (about ${schedule.pointsPerWeek} points per week)` : ""}, so the fundamentals phase runs for ${schedule.fundamentalsWeeks} week(s).`;
+    const summary = `${sourceText} ${weak.areas[0].label} is your weakest domain${weak.areas[0].hasScore ? ` (${weak.areas[0].pct}% correct)` : ""}, so it gets the most minutes.${ieltsText}${gapText}${extraTopics.length ? ` Extra focus: ${extraTopics.slice(0, 5).join(", ")}.` : ""}`;
 
     return {
       track: "sat_rw",
       section: "english",
-      source: "mock54",
-      sourceLabel: "54-question Mock Test",
+      source,
+      sourceLabel: hasMock ? "54-question Mock Test" : "IELTS estimate",
       currentScore,
       targetScore,
-      ieltsScores: null,
+      gap,
+      schedule,
+      fundamentalsWeeks: schedule.fundamentalsWeeks,
+      intensity: schedule.intensity,
+      ieltsScores: ielts ? { ...ielts.skills, overall: ielts.overall } : null,
       ieltsTargetBand: null,
+      ieltsEstimate: ielts,
+      generalBase: Boolean(ielts),
       levelName,
       examDate,
       weekCount,
       minutesPerDay,
       weakAreas: weak.areas,
-      weakQuestionTypes: [...new Set([...missedTopics, ...topics])].slice(0, 8),
+      weakQuestionTypes: extraTopics,
       mistakeTopics: topics,
       missing,
       focusAreas: [
         ...weak.areas.slice(0, 2).map((item) => item.label),
         `Target ${targetScore}`,
+        `Gap ${gap} points`,
         "Timed modules",
         "Error log",
       ],
@@ -561,37 +539,36 @@
 
   function buildRoadmapInput(params) {
     if (params.section === "math" || params.track === "math") return buildMathInput(params);
-    if (params.track === "ielts" || params.source === "ielts") return buildIeltsInput(params);
     return buildSatEnglishInput(params);
   }
 
-  function phaseForWeek(weekNumber, weekCount) {
+  function phaseForWeek(weekNumber, weekCount, fundamentalsWeeks) {
     if (weekNumber > weekCount - 2) return "Mock tests & review";
-    if (weekNumber <= Math.max(1, Math.round(weekCount * 0.4))) return "Fundamentals";
+    const fundamentals = Number.isFinite(Number(fundamentalsWeeks))
+      ? Math.max(1, Math.round(Number(fundamentalsWeeks)))
+      : Math.max(1, Math.round(weekCount * 0.4));
+    if (weekNumber <= fundamentals) return "Fundamentals";
     return "Topic practice";
   }
 
   function areaPool(input) {
-    if (input.track === "ielts") return IELTS_ACTIVITIES;
     if (input.track === "math") return MATH_ACTIVITIES;
     return SAT_RW_ACTIVITIES;
   }
 
   function mockPool(input) {
-    if (input.track === "ielts") return IELTS_MOCKS;
     if (input.track === "math") return MATH_MOCKS;
     return SAT_RW_MOCKS;
   }
 
   function fullMockFor(input, focusKey) {
-    if (input.track === "ielts") return IELTS_FULL_MOCKS[focusKey] || IELTS_FULL_MOCKS.reading;
     if (input.track === "math") return FULL_MOCKS.math;
     return FULL_MOCKS.sat_rw;
   }
 
   function areaLabel(input, key) {
     const hit = input.weakAreas.find((area) => area.key === key);
-    return hit ? hit.label : input.track === "ielts" ? (IELTS_SKILLS.find((s) => s.key === key)?.label || key) : key;
+    return hit ? hit.label : key;
   }
 
   function splitMinutes(total, count) {
@@ -669,6 +646,22 @@
       } else if (day === 6) {
         sections = [areaLabel(input, focusKey), areaLabel(input, companionKey), "Review"];
         entries = [focusEntry, companionEntry, REVIEW_ACTIVITIES[weekNumber % REVIEW_ACTIVITIES.length]];
+      } else if (day === 2 && input.generalBase) {
+        // IELTS Listening/Speaking are not SAT skills: one short general
+        // English base task at most, with the rest of the day on R&W.
+        const generalEntry = GENERAL_ENGLISH_BASE[(weekNumber + 1) % GENERAL_ENGLISH_BASE.length];
+        const generalMinutes = Math.min(15, Math.max(10, round5(total * 0.12)));
+        const [focusMinutes, companionMinutes] = splitMinutes(total - generalMinutes, 2);
+        days.push({
+          day,
+          isRest: false,
+          tasks: [
+            makeTask(areaLabel(input, focusKey), focusMinutes, focusEntry),
+            makeTask(areaLabel(input, companionKey), companionMinutes, companionEntry),
+            makeTask("General English base", generalMinutes, generalEntry),
+          ],
+        });
+        continue;
       } else if (day === 4) {
         sections = [areaLabel(input, focusKey), areaLabel(input, companionKey), "Review"];
         entries = [focusEntry, companionEntry, REVIEW_ACTIVITIES[(weekNumber + 1) % REVIEW_ACTIVITIES.length]];
@@ -716,7 +709,7 @@
   }
 
   function buildFallbackWeek(input, weekNumber) {
-    const phase = phaseForWeek(weekNumber, input.weekCount);
+    const phase = phaseForWeek(weekNumber, input.weekCount, input.fundamentalsWeeks);
     const focus = focusAreaForWeek(input, weekNumber, phase);
     const days = buildFallbackDays(input, weekNumber, focus.key, phase);
     const totalMinutes = days.reduce((sum, day) => sum + day.tasks.reduce((daySum, task) => daySum + task.minutes, 0), 0);
@@ -772,22 +765,12 @@
   }
 
   function buildWeekPrompt(input, weekNumber, weekCount, previousWeeks, correction) {
-    const phase = phaseForWeek(weekNumber, weekCount);
+    const phase = phaseForWeek(weekNumber, weekCount, input.fundamentalsWeeks);
     const focus = focusAreaForWeek(input, weekNumber, phase);
     const focusLabel = focus.label || focus.key;
 
     let profile;
-    if (input.track === "ielts") {
-      const scores = input.ieltsScores;
-      profile = [
-        `- Current overall band: ${scores.overall.toFixed(1)} (Listening ${scores.listening.toFixed(1)}, Reading ${scores.reading.toFixed(1)}, Writing ${scores.writing.toFixed(1)}, Speaking ${scores.speaking.toFixed(1)})`,
-        `- Target overall band: ${input.ieltsTargetBand.toFixed(1)}`,
-        `- Exam date: ${input.examDate ? `${input.examDate} (${formatDate(input.examDate)})` : "not set"}`,
-        `- Daily study budget: ${input.minutesPerDay} minutes`,
-        `- Weakest skills (most minutes): ${input.weakAreas.slice(0, 3).map((item) => `${item.label} (${item.band.toFixed(1)})`).join(", ")}`,
-        input.weakQuestionTypes.length ? `- Weak question types from practice: ${input.weakQuestionTypes.join(", ")}` : "- Weak question types: not recorded (cover all four skills)",
-      ].join("\n");
-    } else if (input.track === "math") {
+    if (input.track === "math") {
       profile = [
         `- Current SAT Math score: ${input.currentScore}/800`,
         `- Target SAT Math score: ${input.targetScore}/800`,
@@ -798,12 +781,17 @@
         input.mistakeTopics.length ? `- Topics from the mistake notebook: ${input.mistakeTopics.join(", ")}` : "- Mistake notebook: no saved Math mistakes yet",
       ].join("\n");
     } else {
+      const ielts = input.ieltsEstimate;
       profile = [
-        `- Current SAT R&W score: ${input.currentScore}/800`,
+        input.source === "ielts_estimate" && ielts
+          ? `- Current SAT R&W score: ${input.currentScore}/800 (ROUGH ESTIMATE from IELTS bands: overall ${ielts.overall.toFixed(1)}, Reading ${ielts.skills.reading.toFixed(1)}, Writing ${ielts.skills.writing.toFixed(1)}, Listening ${ielts.skills.listening.toFixed(1)}, Speaking ${ielts.skills.speaking.toFixed(1)}; not an official conversion)`
+          : `- Current SAT R&W score: ${input.currentScore}/800 (from the 54-question mock test)`,
         `- Target SAT R&W score: ${input.targetScore}/800`,
+        `- Gap to close: ${input.gap} points over ${input.weekCount} weeks (about ${input.schedule.pointsPerWeek} points per week, ${input.intensity} intensity)`,
         `- Test date: ${input.examDate ? `${input.examDate} (${formatDate(input.examDate)})` : "not set"}`,
         `- Daily study budget: ${input.minutesPerDay} minutes`,
         `- Domain results: ${input.weakAreas.map((item) => `${item.label} ${item.hasScore ? `${item.pct}%` : "no data"}`).join(", ")}`,
+        `- Weakest domains (most minutes): ${input.weakAreas.slice(0, 2).map((item) => item.label).join(", ")}`,
         input.weakQuestionTypes.length ? `- Topics from the mock and mistake notebook: ${input.weakQuestionTypes.join(", ")}` : "- Extra topics: none recorded",
       ].join("\n");
     }
@@ -812,17 +800,13 @@
       ? previousWeeks.map((week) => `Week ${week.week} - ${week.title} (${week.phase}): ${week.goal}`).join("\n")
       : "This is the first week.";
 
-    const role = input.track === "ielts"
-      ? "You are an expert IELTS coach who has helped hundreds of students move from band 5.5 to band 7.5."
-      : input.track === "math"
-        ? "You are an expert Digital SAT Math tutor. You know every Algebra, Advanced Math, Problem-Solving & Data Analysis and Geometry & Trigonometry skill tested on the exam."
-        : "You are an expert Digital SAT Reading & Writing tutor.";
+    const role = input.track === "math"
+      ? "You are an expert Digital SAT Math tutor. You know every Algebra, Advanced Math, Problem-Solving & Data Analysis and Geometry & Trigonometry skill tested on the exam."
+      : "You are an expert Digital SAT Reading & Writing tutor.";
 
-    const trackLine = input.track === "ielts"
-      ? `The plan covers Listening, Reading, Writing and Speaking. Spend the most minutes on ${input.weakAreas[0].label}.`
-      : input.track === "math"
-        ? `The plan covers Algebra, Advanced Math, Problem-Solving & Data Analysis and Geometry & Trigonometry. Spend the most minutes on ${input.weakAreas[0].label}.`
-        : `The plan covers Craft & Structure, Information & Ideas, Standard English Conventions and Expression of Ideas. Spend the most minutes on ${input.weakAreas[0].label}.`;
+    const trackLine = input.track === "math"
+      ? `The plan covers Algebra, Advanced Math, Problem-Solving & Data Analysis and Geometry & Trigonometry. Spend the most minutes on ${input.weakAreas[0].label}.`
+      : `The plan covers ONLY SAT Reading & Writing: Information and Ideas, Craft and Structure, Standard English Conventions and Expression of Ideas. Spend the most minutes on ${input.weakAreas[0].label}.${input.generalBase ? " Listening and Speaking are not tested on the SAT: at most one short vocabulary or read-aloud task per week, never an IELTS Listening or Speaking task." : ""}`;
 
     return `${role}
 Build week ${weekNumber} of ${weekCount} for one student. This is the ${phase} phase.
@@ -847,14 +831,14 @@ HARD RULES
 5. Never write generic advice such as "practice more", "read books", "study hard", "review your notes" without a specific count, source or time limit.
 6. Use the phase: fundamentals fix core rules; topic practice builds accuracy under time; the last two weeks are full timed mocks plus error review.
 7. Rotate across the skills/domains so every one appears during the week, but give more minutes to ${focusLabel}.
-8. Task descriptions must be in English.
+8. Task descriptions must be in English.${input.track === "math" ? "" : "\n9. Use only SAT Reading & Writing content and the four R&W domains as sections. Do not write IELTS Listening, Speaking or essay tasks."}
 
 Return ONLY valid JSON with this exact shape (no markdown, no commentary):
 {"week":${weekNumber},"focus":"${focusLabel}","phase":"${phase}","title":"short week title","goal":"one measurable weekly goal","days":[{"day":1,"tasks":[{"section":"${focusLabel}","minutes":30,"task":"specific activity","goal":"measurable target"}]}]}${correction ? `\n\nYour previous JSON was rejected by the validator:\n${correction}\nReturn the corrected JSON for week ${weekNumber} only.` : ""}`;
   }
 
   function validateGeneratedWeek(payload, options) {
-    const { weekNumber, weekCount, minutesPerDay, fallback } = options;
+    const { weekNumber, minutesPerDay, fallback } = options;
     const errors = [];
     if (!payload || typeof payload !== "object") {
       return { ok: false, error: "The response was not a JSON object." };
@@ -922,7 +906,7 @@ Return ONLY valid JSON with this exact shape (no markdown, no commentary):
       week: {
         week: weekNumber,
         focus,
-        phase: phaseForWeek(weekNumber, weekCount),
+        phase: fallback.phase,
         title: cleanText(payload.title, 80) || fallback.title,
         goal: cleanText(payload.goal, 200) || fallback.goal,
         hours: Math.round((days.reduce((sum, day) => sum + day.tasks.reduce((daySum, task) => daySum + task.minutes, 0), 0) / 60) * 10) / 10,
@@ -1082,7 +1066,7 @@ Return ONLY valid JSON with this exact shape (no markdown, no commentary):
 
     for (let weekNumber = startWeek; weekNumber <= totalWeeks; weekNumber += 1) {
       if (onProgress) {
-        onProgress({ week: weekNumber, totalWeeks, phase: phaseForWeek(weekNumber, totalWeeks) });
+        onProgress({ week: weekNumber, totalWeeks, phase: phaseForWeek(weekNumber, totalWeeks, input.fundamentalsWeeks) });
       }
       const fallback = buildFallbackWeek(input, weekNumber);
       let generated = null;
@@ -1096,11 +1080,9 @@ Return ONLY valid JSON with this exact shape (no markdown, no commentary):
             temperature: 0.5,
             maxOutputTokens: 8192,
             responseSchema: WEEK_RESPONSE_SCHEMA,
-            systemPrompt: input.track === "ielts"
-              ? "You are an expert IELTS coach. Return only valid JSON."
-              : input.track === "math"
-                ? "You are an expert Digital SAT Math tutor. Return only valid JSON."
-                : "You are an expert Digital SAT Reading & Writing tutor. Return only valid JSON.",
+            systemPrompt: input.track === "math"
+              ? "You are an expert Digital SAT Math tutor. Return only valid JSON."
+              : "You are an expert Digital SAT Reading & Writing tutor. Return only valid JSON.",
           });
           const parsed = parseJsonResponse(text);
           const checked = validateGeneratedWeek(parsed, {
@@ -1218,6 +1200,8 @@ In English, give 4-5 short, specific bullet points:
     clearConfig,
     hasApiKey,
     ieltsToSatRW,
+    estimateSatRwFromIelts,
+    scheduleForGap,
     testConnection,
     generateRoadmap,
     analyzeMistakes,

@@ -542,7 +542,7 @@
           english: Math.max(30, Math.min(240, Number(raw.studyMinutes?.english) || base.studyMinutes.english)),
           math: Math.max(30, Math.min(240, Number(raw.studyMinutes?.math) || base.studyMinutes.math)),
         },
-        englishTarget: typeof raw.englishTarget === "number" && Number.isFinite(raw.englishTarget) ? raw.englishTarget : base.englishTarget,
+        englishTarget: typeof raw.englishTarget === "number" && Number.isFinite(raw.englishTarget) ? Math.max(200, Math.min(800, raw.englishTarget)) : base.englishTarget,
         englishMockResult: isPlainObject(raw.englishMockResult) && typeof raw.englishMockResult.score === "number" ? raw.englishMockResult : null,
         englishMockProgress: isPlainObject(raw.englishMockProgress) && Array.isArray(raw.englishMockProgress.answers) ? raw.englishMockProgress : null,
         mathMockProgress: isPlainObject(raw.mathMockProgress) && Array.isArray(raw.mathMockProgress.answers) ? raw.mathMockProgress : null,
@@ -594,13 +594,7 @@
   }
 
   function getEnglishResultKind(data) {
-    if (data.englishPath === "mock") {
-      if (data.englishMockResult && typeof data.englishMockResult.score === "number") return "mock";
-      if (typeof data.ieltsScore === "number") return "ielts";
-    } else {
-      if (typeof data.ieltsScore === "number") return "ielts";
-      if (data.englishMockResult && typeof data.englishMockResult.score === "number") return "mock";
-    }
+    // The 54-question mock result is preferred over the IELTS estimate.
     if (data.englishMockResult && typeof data.englishMockResult.score === "number") return "mock";
     if (typeof data.ieltsScore === "number") return "ielts";
     return null;
@@ -1456,18 +1450,17 @@
     $("#roadmap-ielts-panel").addEventListener("submit", async (event) => {
       event.preventDefault();
       const input = $("#roadmap-ielts-score");
-      const targetInput = $("#roadmap-ielts-target-band");
+      const targetInput = $("#roadmap-english-target");
       const overall = Number(input.value);
-      const targetBand = Number(targetInput.value);
+      const target = Number(targetInput.value);
       const error = $("#roadmap-ielts-error");
       error.textContent = "";
       if (!input.value || overall < 0 || overall > 9 || overall * 2 !== Math.round(overall * 2)) {
         error.textContent = "Enter an overall band from 0 to 9 in 0.5 steps.";
         return;
       }
-      if (!targetInput.value || targetBand > 9 || targetBand * 2 !== Math.round(targetBand * 2) ||
-        targetBand < overall || (targetBand === overall && overall < 9)) {
-        error.textContent = "Enter a target band above your current band, from 0 to 9 in 0.5 steps.";
+      if (!targetInput.value || !Number.isFinite(target) || target < 200 || target > 800 || target % 10 !== 0) {
+        error.textContent = "Enter a target SAT R&W score from 200 to 800 in steps of 10.";
         return;
       }
       const skillInputs = [
@@ -1488,12 +1481,35 @@
         }
         skillValues[key] = value;
       }
-      await runEnglishIeltsRoadmap(overall, targetBand, skillValues);
+      await runEnglishIeltsRoadmap(overall, target, skillValues);
+    });
+
+    [
+      "#roadmap-ielts-score",
+      "#roadmap-ielts-listening",
+      "#roadmap-ielts-reading",
+      "#roadmap-ielts-writing",
+      "#roadmap-ielts-speaking",
+      "#roadmap-english-target",
+      "#roadmap-english-exam-date",
+    ].forEach((selector) => {
+      const element = $(selector);
+      if (!element) return;
+      element.addEventListener("input", () => {
+        updateEnglishEstimateHint();
+        updateExamDateWords();
+      });
     });
 
     // Start or resume 54-question English Mock
     $("#start-english-mock").addEventListener("click", openEnglishMockView);
     $("#regen-mock-roadmap").addEventListener("click", async () => {
+      const targetInput = $("#roadmap-english-target");
+      const target = Number(targetInput && targetInput.value);
+      if (!targetInput || !targetInput.value || !Number.isFinite(target) || target < 200 || target > 800 || target % 10 !== 0) {
+        showToast("Enter a target SAT R&W score from 200 to 800 in steps of 10");
+        return;
+      }
       const params = collectRoadmapParams("english");
       if (params.source !== "mock54") return;
       await generateAndStoreRoadmap(params);
@@ -1568,6 +1584,57 @@
     return { examDate, minutesPerDay };
   }
 
+  function readIeltsFormValues() {
+    const readBand = (selector) => {
+      const element = $(selector);
+      const raw = element ? element.value.trim() : "";
+      if (!raw) return null;
+      const value = Number(raw);
+      return Number.isFinite(value) && value >= 0 && value <= 9 ? Math.round(value * 2) / 2 : null;
+    };
+    return {
+      overall: readBand("#roadmap-ielts-score"),
+      listening: readBand("#roadmap-ielts-listening"),
+      reading: readBand("#roadmap-ielts-reading"),
+      writing: readBand("#roadmap-ielts-writing"),
+      speaking: readBand("#roadmap-ielts-speaking"),
+    };
+  }
+
+  function updateEnglishEstimateHint() {
+    const hint = $("#ielts-estimate-hint");
+    if (!hint) return;
+    const data = readStudyData();
+    const targetInput = $("#roadmap-english-target");
+    const target = Math.max(200, Math.min(800, Number(targetInput && targetInput.value) || data.englishTarget || 720));
+    if (data.englishMockResult) {
+      hint.textContent = `Your 54-question mock result (${data.englishMockResult.score}/800) is used instead of the IELTS estimate.`;
+      return;
+    }
+    const values = readIeltsFormValues();
+    const overall = values.overall ?? (typeof data.ieltsScore === "number" ? data.ieltsScore : null);
+    if (overall === null) {
+      hint.textContent = "Enter your IELTS bands (input only) to see an estimated SAT R&W score.";
+      return;
+    }
+    const estimate = window.CompuAI.estimateSatRwFromIelts(overall, values);
+    hint.textContent = `Estimated current SAT R&W: ~${estimate.estimatedScore}/800 (IELTS ${overall.toFixed(1)}). Rough estimate, not an official conversion. Gap to your ${target} target: ${Math.max(0, target - estimate.estimatedScore)} points.`;
+  }
+
+  function updateExamDateWords() {
+    const input = $("#roadmap-english-exam-date");
+    const out = $("#roadmap-english-exam-words");
+    if (!input || !out) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.value)) {
+      out.textContent = "No exam date selected yet.";
+      return;
+    }
+    const date = new Date(`${input.value}T00:00:00`);
+    out.textContent = Number.isNaN(date.getTime())
+      ? "No exam date selected yet."
+      : `Exam: ${date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}`;
+  }
+
   function collectRoadmapParams(section) {
     const data = readStudyData();
     const settings = readRoadmapSettings(section);
@@ -1589,8 +1656,10 @@
       };
     }
 
-    if (data.englishPath === "mock" && data.englishMockResult) {
-      const target = Math.max(500, Math.min(800, Number($("#roadmap-english-target").value) || data.englishTarget || 720));
+    const targetInput = $("#roadmap-english-target");
+    const target = Math.max(200, Math.min(800, Number(targetInput && targetInput.value) || data.englishTarget || 720));
+    if (data.englishMockResult) {
+      // The 54-question mock result is always preferred over the IELTS estimate.
       return {
         section: "english",
         track: "sat_rw",
@@ -1606,18 +1675,19 @@
       };
     }
 
-    const overall = typeof data.ieltsScore === "number" ? data.ieltsScore : 6;
-    const targetBand = Math.max(0, Math.min(9, Number(data.ieltsTargetBand) || 7));
+    const overall = typeof data.ieltsScore === "number"
+      ? data.ieltsScore
+      : (readIeltsFormValues().overall ?? 6);
+    const estimate = window.CompuAI.estimateSatRwFromIelts(overall, data.ieltsScores || {});
     return {
       section: "english",
-      track: "ielts",
-      source: "ielts",
-      currentScore: window.CompuAI.ieltsToSatRW(overall),
-      targetScore: window.CompuAI.ieltsToSatRW(targetBand),
+      track: "sat_rw",
+      source: "ielts_estimate",
+      currentScore: estimate.estimatedScore,
+      targetScore: target,
       ieltsScore: overall,
       ieltsScores: data.ieltsScores || {},
-      ieltsTargetBand: targetBand,
-      domainStats: {},
+      domainStats: estimate.domainStats,
       mistakes: data.mistakes,
       examDate: settings.examDate,
       minutesPerDay: settings.minutesPerDay,
@@ -1637,13 +1707,11 @@
     if (note) $("#roadmap-progress-note").textContent = note;
   }
 
-  async function runEnglishIeltsRoadmap(ieltsScore, targetBand, skillValues = {}) {
-    const satTarget = window.CompuAI.ieltsToSatRW(targetBand);
+  async function runEnglishIeltsRoadmap(ieltsScore, targetScore, skillValues = {}) {
     const updated = saveStudyData({
       ieltsScore,
       ieltsScores: { ...skillValues, overall: ieltsScore },
-      ieltsTargetBand: targetBand,
-      englishTarget: satTarget,
+      englishTarget: Math.max(200, Math.min(800, Number(targetScore) || 720)),
       roadmapSection: "english",
       englishPath: "ielts",
     });
@@ -1703,12 +1771,7 @@
         examDate: params.examDate || latest.examDate,
         studyMinutes: { ...latest.studyMinutes, [section]: params.minutesPerDay },
         ...(section === "english"
-          ? {
-            englishTarget: result.plan.targetScore,
-            ...(params.track === "ielts" && params.ieltsTargetBand
-              ? { ieltsTargetBand: params.ieltsTargetBand, ieltsScores: { ...(params.ieltsScores || {}), overall: params.ieltsScore } }
-              : {}),
-          }
+          ? { englishTarget: result.plan.targetScore }
           : { mathTarget: result.plan.targetScore }),
       });
 
@@ -1775,18 +1838,20 @@
     });
     $("#roadmap-ielts-panel").hidden = englishPath !== "ielts";
     $("#roadmap-mock-panel").hidden = englishPath !== "mock";
+    const englishActions = $("#roadmap-english-actions");
+    if (englishActions) englishActions.hidden = englishPath === "mock";
 
     if (typeof data.ieltsScore === "number") {
       $("#roadmap-ielts-score").value = String(data.ieltsScore);
-      $("#ielts-estimate-hint").textContent = `IELTS ${data.ieltsScore.toFixed(1)} ≈ ${window.CompuAI.ieltsToSatRW(data.ieltsScore)} SAT R&W score`;
     }
-    $("#roadmap-english-target").value = String(data.englishTarget || 720);
-    $("#roadmap-ielts-target-band").value = String(data.ieltsTargetBand || 7);
+    $("#roadmap-english-target").value = String(Math.max(200, Math.min(800, data.englishTarget || 720)));
     $("#roadmap-math-target").value = String(data.mathTarget || 760);
     $("#roadmap-english-exam-date").value = data.examDate || "";
     $("#roadmap-math-exam-date").value = data.examDate || "";
     $("#roadmap-english-minutes").value = String(data.studyMinutes.english || 90);
     $("#roadmap-math-minutes").value = String(data.studyMinutes.math || 90);
+    updateEnglishEstimateHint();
+    updateExamDateWords();
 
     const savedScores = data.ieltsScores || {};
     [
@@ -3156,7 +3221,7 @@
         return;
       }
       const data = readStudyData();
-      await runEnglishIeltsRoadmap(score, data.ieltsTargetBand || Math.min(9, score + 0.5), data.ieltsScores || {});
+      await runEnglishIeltsRoadmap(score, data.englishTarget || 720, data.ieltsScores || {});
     });
 
     $("#skills-launch-mock").addEventListener("click", openEnglishMockView);
@@ -3172,7 +3237,7 @@
     eyebrow.className = "eyebrow";
     focus.className = "result-focus";
     const satEq = window.CompuAI.ieltsToSatRW(score);
-    eyebrow.textContent = `IELTS ${score.toFixed(1)} ≈ SAT R&W ${satEq}`;
+    eyebrow.textContent = `IELTS ${score.toFixed(1)} ≈ SAT R&W ${satEq} (rough estimate, not official)`;
 
     let level;
     let description;
@@ -3939,7 +4004,7 @@
         math: readImportNumber(study.studyMinutes.math === undefined ? 90 : study.studyMinutes.math, 30, 240),
       };
     }
-    if (study.englishTarget !== undefined) normalized.englishTarget = readImportNumber(study.englishTarget, 500, 800);
+    if (study.englishTarget !== undefined) normalized.englishTarget = readImportNumber(study.englishTarget, 200, 800);
     if (study.englishMockResult !== undefined) {
       normalized.englishMockResult = study.englishMockResult === null ? null : validateImportedMockResult(study.englishMockResult);
     }

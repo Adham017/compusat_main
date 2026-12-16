@@ -427,8 +427,8 @@
           <div class="roadmap-setup solid-card" id="roadmap-english-setup">
             <div class="roadmap-setup-head">
               <div>
-                <p class="eyebrow">SAT Reading &amp; Writing · IELTS</p>
-                <h3>Choose how to build your English roadmap</h3>
+                <p class="eyebrow">SAT Reading &amp; Writing</p>
+                <h3>Build your English roadmap</h3>
               </div>
               <div class="segmented roadmap-path-switch" id="english-path-switch" role="tablist" aria-label="English diagnostic path">
                 <span class="segment-slider" aria-hidden="true"></span>
@@ -437,15 +437,18 @@
               </div>
             </div>
 
+            <div class="inline-fields">
+              <label class="field">
+                <span>Target SAT R&amp;W score (200–800)</span>
+                <input id="roadmap-english-target" type="number" min="200" max="800" step="10" inputmode="numeric" value="720" />
+              </label>
+            </div>
+
             <form class="roadmap-path-panel" id="roadmap-ielts-panel">
               <div class="inline-fields">
                 <label class="field">
                   <span>Overall band (0–9)</span>
                   <input id="roadmap-ielts-score" type="number" min="0" max="9" step="0.5" inputmode="decimal" placeholder="6.5" />
-                </label>
-                <label class="field">
-                  <span>Target overall band (0–9)</span>
-                  <input id="roadmap-ielts-target-band" type="number" min="0" max="9" step="0.5" inputmode="decimal" value="7.0" />
                 </label>
               </div>
               <div class="inline-fields roadmap-skill-fields">
@@ -454,14 +457,9 @@
                 <label class="field"><span>Writing</span><input id="roadmap-ielts-writing" type="number" min="0" max="9" step="0.5" inputmode="decimal" placeholder="Optional" /></label>
                 <label class="field"><span>Speaking</span><input id="roadmap-ielts-speaking" type="number" min="0" max="9" step="0.5" inputmode="decimal" placeholder="Optional" /></label>
               </div>
-              <p class="helper-note">Leave a skill blank to use your overall band. The weakest skill gets the most minutes in the plan.</p>
+              <p class="helper-note">IELTS bands are input only: they estimate your current English level. Reading maps to Information &amp; Ideas / Craft &amp; Structure, Writing maps to Standard English Conventions / Expression of Ideas, and Listening/Speaking get a very small weight because the SAT does not test them.</p>
+              <p class="helper-note" id="ielts-estimate-hint"></p>
               <p class="field-error" id="roadmap-ielts-error" role="alert"></p>
-              <div class="roadmap-actions">
-                <button class="button button-primary" type="submit" id="generate-ielts-roadmap">
-                  Build English Roadmap
-                </button>
-                <span class="helper-note" id="ielts-estimate-hint">Your IELTS bands are also converted to the SAT R&amp;W scale (200–800).</span>
-              </div>
             </form>
 
             <div class="roadmap-path-panel" id="roadmap-mock-panel" hidden>
@@ -477,10 +475,6 @@
                 </div>
                 <div class="mock-launch-box">
                   <div class="mock-last-summary" id="mock-last-summary">No 54-question mock test has been taken yet.</div>
-                  <label class="field">
-                    <span>Target R&amp;W score (500–800)</span>
-                    <input id="roadmap-english-target" type="number" min="500" max="800" step="10" value="720" />
-                  </label>
                   <div class="roadmap-actions">
                     <button class="button button-primary" type="button" id="start-english-mock">Start the 54-question Mock Test</button>
                     <button class="button button-quiet" type="button" id="regen-mock-roadmap" hidden>Rebuild from mock result</button>
@@ -494,6 +488,7 @@
               <label class="field">
                 <span>Exam date</span>
                 <input id="roadmap-english-exam-date" type="date" />
+                <small class="helper-note" id="roadmap-english-exam-words"></small>
               </label>
               <label class="field">
                 <span>Minutes per day</span>
@@ -501,6 +496,11 @@
               </label>
             </div>
             <p class="helper-note">If your exam is less than 8 weeks away, the plan shortens automatically (minimum 4 weeks).</p>
+            <div class="roadmap-actions" id="roadmap-english-actions">
+              <button class="button button-primary" type="submit" form="roadmap-ielts-panel" id="generate-ielts-roadmap">
+                Build English Roadmap
+              </button>
+            </div>
           </div>
 
           <!-- Math Section Setup -->
