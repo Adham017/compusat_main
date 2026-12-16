@@ -402,9 +402,9 @@
         <section class="view" data-view-panel="roadmap" aria-labelledby="roadmap-heading">
           <div class="section-heading">
             <div>
-              <p class="eyebrow" id="roadmap-eyebrow">8-week AI journey</p>
+              <p class="eyebrow" id="roadmap-eyebrow">Personal study journey</p>
               <h2 id="roadmap-heading">Your personal path to the SAT peak</h2>
-              <p>Choose a section and build an 8-week AI study plan that fits your level.</p>
+              <p>Choose a section and build a week-by-week study plan that fits your level, exam date and daily time.</p>
             </div>
             <div class="roadmap-top-controls">
               <div class="segmented roadmap-section-switch" id="roadmap-section-switch" role="tablist" aria-label="SAT sections">
@@ -427,12 +427,12 @@
           <div class="roadmap-setup solid-card" id="roadmap-english-setup">
             <div class="roadmap-setup-head">
               <div>
-                <p class="eyebrow">SAT Reading &amp; Writing</p>
-                <h3>Choose how to create your English Roadmap</h3>
+                <p class="eyebrow">SAT Reading &amp; Writing · IELTS</p>
+                <h3>Choose how to build your English roadmap</h3>
               </div>
               <div class="segmented roadmap-path-switch" id="english-path-switch" role="tablist" aria-label="English diagnostic path">
                 <span class="segment-slider" aria-hidden="true"></span>
-                <button type="button" role="tab" data-english-path="ielts" aria-selected="true">With IELTS score</button>
+                <button type="button" role="tab" data-english-path="ielts" aria-selected="true">With IELTS bands</button>
                 <button type="button" role="tab" data-english-path="mock" aria-selected="false">54-question Mock Test</button>
               </div>
             </div>
@@ -440,20 +440,27 @@
             <form class="roadmap-path-panel" id="roadmap-ielts-panel">
               <div class="inline-fields">
                 <label class="field">
-                  <span>IELTS Overall Band (0–9)</span>
+                  <span>Overall band (0–9)</span>
                   <input id="roadmap-ielts-score" type="number" min="0" max="9" step="0.5" inputmode="decimal" placeholder="6.5" />
                 </label>
                 <label class="field">
-                  <span>Target R&amp;W score (500–800)</span>
-                  <input id="roadmap-english-target" type="number" min="500" max="800" step="10" value="720" />
+                  <span>Target overall band (0–9)</span>
+                  <input id="roadmap-ielts-target-band" type="number" min="0" max="9" step="0.5" inputmode="decimal" value="7.0" />
                 </label>
               </div>
+              <div class="inline-fields roadmap-skill-fields">
+                <label class="field"><span>Listening</span><input id="roadmap-ielts-listening" type="number" min="0" max="9" step="0.5" inputmode="decimal" placeholder="Optional" /></label>
+                <label class="field"><span>Reading</span><input id="roadmap-ielts-reading" type="number" min="0" max="9" step="0.5" inputmode="decimal" placeholder="Optional" /></label>
+                <label class="field"><span>Writing</span><input id="roadmap-ielts-writing" type="number" min="0" max="9" step="0.5" inputmode="decimal" placeholder="Optional" /></label>
+                <label class="field"><span>Speaking</span><input id="roadmap-ielts-speaking" type="number" min="0" max="9" step="0.5" inputmode="decimal" placeholder="Optional" /></label>
+              </div>
+              <p class="helper-note">Leave a skill blank to use your overall band. The weakest skill gets the most minutes in the plan.</p>
               <p class="field-error" id="roadmap-ielts-error" role="alert"></p>
               <div class="roadmap-actions">
                 <button class="button button-primary" type="submit" id="generate-ielts-roadmap">
-                  Build English Roadmap with AI
+                  Build English Roadmap
                 </button>
-                <span class="helper-note" id="ielts-estimate-hint">Your IELTS score is converted to the SAT R&amp;W scale (200–800).</span>
+                <span class="helper-note" id="ielts-estimate-hint">Your IELTS bands are also converted to the SAT R&amp;W scale (200–800).</span>
               </div>
             </form>
 
@@ -470,14 +477,30 @@
                 </div>
                 <div class="mock-launch-box">
                   <div class="mock-last-summary" id="mock-last-summary">No 54-question mock test has been taken yet.</div>
+                  <label class="field">
+                    <span>Target R&amp;W score (500–800)</span>
+                    <input id="roadmap-english-target" type="number" min="500" max="800" step="10" value="720" />
+                  </label>
                   <div class="roadmap-actions">
                     <button class="button button-primary" type="button" id="start-english-mock">Start the 54-question Mock Test</button>
-                    <button class="button button-quiet" type="button" id="regen-mock-roadmap" hidden>Build AI Roadmap from mock result</button>
+                    <button class="button button-quiet" type="button" id="regen-mock-roadmap" hidden>Rebuild from mock result</button>
                     <button class="button button-quiet" type="button" id="view-last-mock" hidden>View last result</button>
                   </div>
                 </div>
               </div>
             </div>
+
+            <div class="inline-fields roadmap-timeline-fields">
+              <label class="field">
+                <span>Exam date</span>
+                <input id="roadmap-english-exam-date" type="date" />
+              </label>
+              <label class="field">
+                <span>Minutes per day</span>
+                <input id="roadmap-english-minutes" type="number" min="30" max="240" step="10" value="90" />
+              </label>
+            </div>
+            <p class="helper-note">If your exam is less than 8 weeks away, the plan shortens automatically (minimum 4 weeks).</p>
           </div>
 
           <!-- Math Section Setup -->
@@ -485,10 +508,22 @@
             <div class="roadmap-setup-head">
               <div>
                 <p class="eyebrow">SAT Math</p>
-                <h3>Personal plan based on your SAT Math Mock</h3>
-                <p class="helper-note">The 44-question SAT Math Mock test (2 modules × 22 questions, 35 minutes per module) identifies your strengths and weaknesses across Algebra, Advanced Math, Problem-Solving &amp; Data Analysis, and Geometry &amp; Trigonometry.</p>
+                <h3>Mock test → day-by-day Math roadmap</h3>
+                <p class="helper-note">The 44-question SAT Math Mock (2 modules × 22 questions, 35 minutes per module) shows your level in Algebra, Advanced Math, Problem-Solving &amp; Data Analysis, and Geometry &amp; Trigonometry.</p>
               </div>
             </div>
+
+            <ol class="roadmap-steps">
+              <li class="roadmap-step" id="roadmap-math-step-1">
+                <span>1</span>
+                <div><strong>Take the Math Mock</strong><small>44 questions, scored out of 800.</small></div>
+              </li>
+              <li class="roadmap-step" id="roadmap-math-step-2">
+                <span>2</span>
+                <div><strong>Build your roadmap</strong><small>Your weakest domains get the most minutes.</small></div>
+              </li>
+            </ol>
+
             <div class="inline-fields">
               <div class="score-pill-box">
                 <span>Your current Math score</span>
@@ -498,11 +533,39 @@
                 <span>Target Math score (500–800)</span>
                 <input id="roadmap-math-target" type="number" min="500" max="800" step="10" value="760" />
               </label>
+              <label class="field">
+                <span>Test date</span>
+                <input id="roadmap-math-exam-date" type="date" />
+              </label>
+              <label class="field">
+                <span>Minutes per day</span>
+                <input id="roadmap-math-minutes" type="number" min="30" max="240" step="10" value="90" />
+              </label>
             </div>
+
+            <div class="roadmap-domain-list" id="roadmap-math-domains" hidden></div>
+            <p class="helper-note" id="roadmap-math-hint">The Build button unlocks after you finish the 44-question SAT Math Mock.</p>
+
             <div class="roadmap-actions">
-              <button class="button button-primary" type="button" id="start-math-from-roadmap">Start the 44-question SAT Math Mock test</button>
-              <button class="button button-quiet" type="button" id="generate-math-roadmap">Build Math Roadmap with AI</button>
+              <button class="button button-primary" type="button" id="start-math-from-roadmap">Take the Mock Test</button>
+              <button class="button button-quiet" type="button" id="generate-math-roadmap" disabled>Take the Mock Test first</button>
             </div>
+          </div>
+
+          <!-- Generation progress and errors -->
+          <div class="roadmap-progress solid-card" id="roadmap-progress" hidden>
+            <div class="roadmap-progress-head">
+              <strong id="roadmap-progress-text">Preparing your plan…</strong>
+              <span id="roadmap-progress-pct">0%</span>
+            </div>
+            <div class="roadmap-progress-bar"><i id="roadmap-progress-fill"></i></div>
+            <p class="helper-note" id="roadmap-progress-note">Keep this tab open while the plan is built.</p>
+          </div>
+
+          <div class="roadmap-error solid-card" id="roadmap-error" hidden>
+            <strong>We couldn’t build the roadmap</strong>
+            <p id="roadmap-error-text"></p>
+            <button class="button button-quiet" type="button" id="roadmap-retry">Try again</button>
           </div>
 
           <!-- AI Roadmap Summary -->
@@ -510,7 +573,7 @@
             <div class="roadmap-summary-head">
               <div>
                 <span class="tag" id="roadmap-source-tag">English · IELTS</span>
-                <h3 id="roadmap-plan-title">Personal 8-week plan</h3>
+                <h3 id="roadmap-plan-title">Personal plan</h3>
               </div>
               <div class="roadmap-score-badge">
                 <span id="roadmap-score-caption">Estimated → Target</span>
@@ -519,11 +582,17 @@
             </div>
             <p id="roadmap-ai-summary-text"></p>
             <div class="result-focus" id="roadmap-focus-tags"></div>
+            <p class="helper-note" id="roadmap-defaults" hidden></p>
+            <p class="helper-note" id="roadmap-resume-note" hidden></p>
+            <p class="helper-note roadmap-gen-note" id="roadmap-gen-note" hidden></p>
+            <div class="roadmap-actions">
+              <button class="button button-quiet" type="button" id="roadmap-resume" hidden>Resume generation</button>
+            </div>
           </div>
 
           <div class="journey-legend-row">
             <div class="journey-legend"><span><i class="done"></i>Done</span><span><i class="current"></i>Now</span><span><i></i>Later</span></div>
-            <span class="helper-note" id="roadmap-map-hint">Click a week button to mark tasks</span>
+            <span class="helper-note" id="roadmap-map-hint">Click a week to open its daily plan</span>
           </div>
 
           <div class="journey-card solid-card">
@@ -551,7 +620,28 @@
             <div class="map-label label-goal" id="map-goal-label">Week 8: Goal</div>
           </div>
 
-          <div class="roadmap-weeks-grid" id="roadmap-weeks-grid"></div>
+          <div class="roadmap-plan" id="roadmap-plan" hidden>
+            <div class="week-tabs" id="roadmap-week-tabs" role="tablist" aria-label="Roadmap weeks"></div>
+            <article class="roadmap-week solid-card" id="roadmap-week-panel">
+              <header class="roadmap-week-head">
+                <div>
+                  <span class="tag" id="roadmap-week-phase">Fundamentals</span>
+                  <h3 id="roadmap-week-title">Week 1</h3>
+                  <p id="roadmap-week-goal"></p>
+                </div>
+                <div class="roadmap-week-stats">
+                  <strong id="roadmap-week-progress">0 / 0 tasks</strong>
+                  <span id="roadmap-week-minutes">90 min/day</span>
+                </div>
+              </header>
+              <div class="day-grid" id="roadmap-day-grid"></div>
+            </article>
+          </div>
+
+          <div class="roadmap-empty solid-card" id="roadmap-empty" hidden>
+            <h3 id="roadmap-empty-title">No roadmap yet</h3>
+            <p id="roadmap-empty-copy"></p>
+          </div>
         </section>
 
         <section class="view math-view" data-view-panel="english-mock" aria-labelledby="mock-heading">
@@ -617,7 +707,7 @@
               <span></span><i id="mock-result-needle"></i><b>200</b><b>800</b>
             </div>
             <div class="roadmap-actions roadmap-actions-center">
-              <button class="button button-primary" type="button" id="mock-build-roadmap">Build AI Roadmap</button>
+              <button class="button button-primary" type="button" id="mock-build-roadmap">Build Roadmap</button>
               <button class="button button-quiet" type="button" id="mock-ai-analyze">Analyze mistakes with AI</button>
               <button class="button button-quiet" type="button" id="retry-mock">Retake</button>
             </div>
@@ -685,7 +775,7 @@
               <span></span><i id="result-needle"></i><b>200</b><b>800</b>
             </div>
             <div class="roadmap-actions roadmap-actions-center">
-              <button class="button button-primary" type="button" id="math-build-roadmap">Build AI Math Roadmap</button>
+              <button class="button button-primary" type="button" id="math-build-roadmap">Build Math Roadmap</button>
               <button class="button button-quiet" type="button" id="math-ai-analyze">Analyze mistakes with AI</button>
               <button class="button button-quiet" type="button" id="retry-math">Retake</button>
             </div>
@@ -863,14 +953,6 @@
         <button data-view="vocabulary"><svg><use href="#i-book"></use></svg><span>Vocabulary</span></button>
         <button data-view="profile"><svg><use href="#i-user"></use></svg><span>Profile</span></button>
       </div>
-    </dialog>
-
-    <dialog class="bottom-sheet week-sheet glass liquid-filter" id="week-sheet" aria-labelledby="week-title">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head"><div><p class="eyebrow" id="week-label">Week 1</p><h2 id="week-title">Weekly plan</h2></div><button class="icon-button dialog-close" type="button" aria-label="Close"><svg><use href="#i-x"></use></svg></button></div>
-      <p id="week-goal">Goal: apply the core rules confidently in mixed questions.</p>
-      <div class="week-meta"><span id="week-hours-badge">6 hours</span><span id="week-tasks-badge">4 tasks</span><span id="week-focus-badge">SAT</span></div>
-      <div class="week-tasks" id="week-tasks-list"></div>
     </dialog>
 
     <div class="toast glass" id="toast" role="status" aria-live="polite" hidden>

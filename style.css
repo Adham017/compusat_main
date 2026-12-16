@@ -3146,3 +3146,446 @@ dialog::backdrop {
     border: 1px solid CanvasText;
   }
 }
+
+/* ==================== ROADMAP: DAY-BY-DAY PLAN ==================== */
+.roadmap-skill-fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.roadmap-timeline-fields {
+  margin-top: var(--space-4);
+}
+
+.roadmap-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.roadmap-step {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-line);
+  border-radius: var(--radius-12);
+}
+
+.roadmap-step > span {
+  display: grid;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: var(--font-12);
+  font-weight: var(--weight-bold);
+}
+
+.roadmap-step.is-done {
+  border-style: solid;
+  border-color: var(--color-primary);
+}
+
+.roadmap-step.is-done > span {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+.roadmap-step strong {
+  display: block;
+  font-size: var(--font-14);
+}
+
+.roadmap-step small {
+  color: var(--color-text-secondary);
+  font-size: var(--font-12);
+}
+
+.roadmap-domain-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+
+.domain-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 2fr) 48px;
+  gap: var(--space-3);
+  align-items: center;
+  font-size: var(--font-12);
+}
+
+.domain-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.domain-row b {
+  text-align: right;
+}
+
+.domain-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+}
+
+.domain-bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.roadmap-progress {
+  margin-top: var(--space-4);
+}
+
+.roadmap-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+#roadmap-progress-pct {
+  color: var(--color-primary-dark);
+  font-weight: var(--weight-bold);
+}
+
+.roadmap-progress-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+}
+
+.roadmap-progress-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+  transition: width 300ms ease;
+}
+
+.roadmap-error {
+  margin-top: var(--space-4);
+  border-color: var(--color-error);
+}
+
+.roadmap-error strong {
+  color: var(--color-error);
+}
+
+.roadmap-empty {
+  margin-top: var(--space-5);
+  text-align: center;
+}
+
+.roadmap-plan {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.week-tabs {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  scrollbar-width: thin;
+}
+
+.week-tab {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  flex: 0 0 auto;
+  gap: var(--space-1) var(--space-2);
+  min-width: 142px;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-12);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-fast) ease, transform var(--transition-fast) ease;
+}
+
+.week-tab:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-primary);
+}
+
+.week-tab strong {
+  font-size: var(--font-14);
+}
+
+.week-tab em {
+  color: var(--color-text-secondary);
+  font-size: var(--font-12);
+  font-style: normal;
+}
+
+.week-tab small {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--font-12);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.week-tab-bar {
+  grid-column: 1 / -1;
+  height: 5px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+}
+
+.week-tab-bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+}
+
+.week-tab.is-active {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-glass-soft);
+}
+
+.week-tab.is-done {
+  background: var(--color-surface-soft);
+}
+
+.week-tab.is-done strong::after {
+  content: " ✓";
+  color: var(--color-primary);
+}
+
+.roadmap-week {
+  padding: var(--space-5);
+}
+
+.roadmap-week-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.roadmap-week-head h3 {
+  margin: var(--space-2) 0;
+}
+
+.roadmap-week-head p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.roadmap-week-stats {
+  display: grid;
+  gap: var(--space-1);
+  text-align: right;
+}
+
+.roadmap-week-stats strong {
+  color: var(--color-primary-dark);
+}
+
+.roadmap-week-stats span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-12);
+}
+
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.day-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-20);
+  background: var(--color-surface);
+}
+
+.day-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.day-card header strong {
+  font-size: var(--font-14);
+}
+
+.day-card.is-rest {
+  border-style: dashed;
+  background: var(--color-surface-soft);
+}
+
+.day-card.is-done {
+  border-color: var(--color-primary);
+}
+
+.day-tasks {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.day-task {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius-12);
+  background: var(--color-base);
+  cursor: pointer;
+}
+
+.day-task input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.day-task-box {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border: 2px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.day-task input:checked + .day-task-box {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+}
+
+.day-task input:checked + .day-task-box::after {
+  display: block;
+  width: 5px;
+  height: 9px;
+  margin: 2px auto 0;
+  border: solid var(--color-white);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.day-task input:focus-visible + .day-task-box {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.day-task-body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.day-task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.day-task-meta .tag {
+  font-size: 0.6875rem;
+}
+
+.day-task-meta b {
+  color: var(--color-text-secondary);
+  font-size: var(--font-12);
+}
+
+.day-task-text {
+  font-size: var(--font-14);
+  line-height: 1.45;
+}
+
+.day-task small {
+  color: var(--color-text-secondary);
+  font-size: var(--font-12);
+}
+
+.day-task.checked .day-task-text {
+  color: var(--color-text-secondary);
+  text-decoration: line-through;
+}
+
+.map-node.is-hidden {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .day-grid,
+  .roadmap-skill-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .roadmap-skill-fields {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .roadmap-week-stats {
+    text-align: left;
+  }
+
+  .week-tab {
+    min-width: 124px;
+  }
+
+  .domain-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 42px;
+  }
+}
+
+.roadmap-gen-note {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-warning, #b45309);
+  border-radius: var(--radius-8, 8px);
+  background: var(--color-surface-soft);
+}
+
+@media (max-width: 620px) {
+  .roadmap-skill-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roadmap-week {
+    padding: var(--space-4);
+  }
+
+  .day-card {
+    padding: var(--space-3);
+  }
+
+  .week-tab {
+    min-width: 112px;
+  }
+}

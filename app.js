@@ -73,7 +73,9 @@
   };
 
   let activeVocabIndex = 0;
-  let activeModalWeek = null;
+  let activeRoadmapWeek = null;
+  let lastRoadmapParams = null;
+  let roadmapGenerating = false;
   let currentUser = null;
   let currentView = "dashboard";
   let toastTimer = null;
@@ -123,7 +125,7 @@
 
   function defaultExamDateIso() {
     const d = new Date();
-    d.setDate(d.getDate() + 45);
+    d.setDate(d.getDate() + 56);
     const year = d.getFullYear();
     const month = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
@@ -155,6 +157,12 @@
     return {
       tasks: [false, false, false],
       ieltsScore: null,
+      ieltsScores: {},
+      ieltsTargetBand: 7,
+      studyMinutes: {
+        english: 90,
+        math: 90,
+      },
       englishTarget: 720,
       englishMockResult: null,
       englishMockProgress: null,
@@ -249,32 +257,138 @@
     return { date: today, order, index, score, answered, selected: answered ? selected : null };
   }
 
-  function sanitizeStoredPlan(plan) {
-    if (!isPlainObject(plan) || !Array.isArray(plan.weeks)) return null;
-    const weeks = plan.weeks.slice(0, 8).map((week, index) => {
-      if (!isPlainObject(week) || !Array.isArray(week.tasks)) return null;
-      const tasks = week.tasks.slice(0, 4)
-        .filter((task) => isPlainObject(task) && typeof task.text === "string")
-        .map((task) => ({ text: task.text.slice(0, 140), done: Boolean(task.done) }));
+  function planWeekTasks(week) {
+    if (!isPlainObject(week)) return [];
+    if (Array.isArray(week.days)) {
+      return week.days.flatMap((day) => (isPlainObject(day) && Array.isArray(day.tasks) ? day.tasks : []));
+    }
+    return Array.isArray(week.tasks) ? week.tasks : [];
+  }
+
+  function planTasks(plan) {
+    if (!isPlainObject(plan) || !Array.isArray(plan.weeks)) return [];
+    return plan.weeks.flatMap(planWeekTasks);
+  }
+
+  function sanitizeIeltsScores(raw) {
+    if (!isPlainObject(raw)) return {};
+    const out = {};
+    ["listening", "reading", "writing", "speaking", "overall"].forEach((key) => {
+      const value = Number(raw[key]);
+      if (Number.isFinite(value) && value >= 0 && value <= 9) out[key] = Math.round(value * 2) / 2;
+    });
+    return out;
+  }
+
+  function normalizePlanDays(rawDays) {
+    return rawDays.slice(0, 7).map((day, index) => {
+      if (!isPlainObject(day)) return null;
+      const tasks = (Array.isArray(day.tasks) ? day.tasks : []).slice(0, 4)
+        .filter((task) => isPlainObject(task) && typeof task.task === "string" && task.task.trim())
+        .map((task) => ({
+          section: stringValue(task.section, 40) || "SAT",
+          minutes: Math.max(5, Math.min(240, Math.round(Number(task.minutes) || 20))),
+          task: stringValue(task.task, 180),
+          goal: stringValue(task.goal, 160),
+          done: Boolean(task.done),
+        }));
       if (!tasks.length) return null;
+      return { day: index + 1, isRest: index === 6, tasks };
+    }).filter(Boolean);
+  }
+
+  function normalizePlanWeeks(weeks) {
+    return weeks.slice(0, 12).map((week, index) => {
+      if (!isPlainObject(week)) return null;
+      const days = normalizePlanDays(Array.isArray(week.days) ? week.days : []);
+      if (!days.length) return null;
+      const minutes = days.reduce((sum, day) => sum + day.tasks.reduce((daySum, task) => daySum + task.minutes, 0), 0);
       return {
-        ...week,
-        week: Number.isFinite(Number(week.week)) ? Number(week.week) : index + 1,
+        week: index + 1,
+        focus: stringValue(week.focus, 48) || "SAT",
+        phase: stringValue(week.phase, 40),
         title: stringValue(week.title, 80) || `Week ${index + 1}`,
         goal: stringValue(week.goal, 200),
-        hours: Math.max(1, Math.min(24, Number(week.hours) || 6)),
-        focus: stringValue(week.focus, 48) || "SAT",
-        tasks,
+        hours: Math.round((minutes / 60) * 10) / 10,
+        days,
       };
     }).filter(Boolean);
+  }
+
+  function rebuildPlanFromScratch(plan) {
+    const builder = window.CompuAI && window.CompuAI.buildLocalRoadmap;
+    if (typeof builder !== "function") return null;
+    const section = plan.section === "math" ? "math" : "english";
+    const source = stringValue(plan.source, 30) ||
+      (section === "math" ? "math_mock" : Number.isFinite(Number(plan.ieltsScore)) ? "ielts" : "mock54");
+    const weekCount = Math.max(4, Math.min(12, Array.isArray(plan.weeks) && plan.weeks.length ? plan.weeks.length : 8));
+    const rebuilt = builder({
+      section,
+      source,
+      currentScore: Number.isFinite(Number(plan.currentScore)) ? Number(plan.currentScore) : 500,
+      targetScore: Number.isFinite(Number(plan.targetScore)) ? Number(plan.targetScore) : 720,
+      ieltsScore: Number.isFinite(Number(plan.ieltsScore)) ? Number(plan.ieltsScore) : null,
+      ieltsScores: isPlainObject(plan.ieltsScores) ? plan.ieltsScores : null,
+      ieltsTargetBand: Number.isFinite(Number(plan.ieltsTargetBand)) ? Number(plan.ieltsTargetBand) : null,
+      examDate: /^\d{4}-\d{2}-\d{2}$/.test(String(plan.examDate)) ? String(plan.examDate) : "",
+      weekCount,
+      minutesPerDay: Number(plan.minutesPerDay) || 90,
+      domainStats: {},
+      mistakes: [],
+    });
+    if (!isPlainObject(rebuilt) || !Array.isArray(rebuilt.weeks)) return null;
+    rebuilt.weeks.forEach((week, weekIndex) => {
+      const oldWeek = Array.isArray(plan.weeks) ? plan.weeks[weekIndex] : null;
+      if (!oldWeek) return;
+      const oldTasks = planWeekTasks(oldWeek);
+      planWeekTasks(week).forEach((task, taskIndex) => {
+        if (oldTasks[taskIndex] && oldTasks[taskIndex].done) task.done = true;
+      });
+    });
+    if (plan.createdAt) rebuilt.createdAt = stringValue(plan.createdAt, 40);
+    if (plan.sourceLabel) rebuilt.sourceLabel = stringValue(plan.sourceLabel, 60);
+    return rebuilt;
+  }
+
+  function sanitizeStoredPlan(plan) {
+    if (!isPlainObject(plan) || !Array.isArray(plan.weeks) || !plan.weeks.length) return null;
+    const hasLegacyWeeks = plan.weeks.some((week) => !isPlainObject(week) || !Array.isArray(week.days));
+    if (hasLegacyWeeks) return rebuildPlanFromScratch(plan);
+    const weeks = normalizePlanWeeks(plan.weeks);
     if (!weeks.length) return null;
+    const generation = isPlainObject(plan.generation) ? plan.generation : {};
     return {
-      ...plan,
-      title: stringValue(plan.title, 80) || "Personal 8-week plan",
+      version: 2,
+      section: plan.section === "math" ? "math" : "english",
+      track: stringValue(plan.track, 20) || (plan.section === "math" ? "math" : "sat_rw"),
+      source: stringValue(plan.source, 30),
+      sourceLabel: stringValue(plan.sourceLabel, 60) || "Diagnostic",
+      currentScore: Math.max(0, Math.min(800, Number(plan.currentScore) || 0)),
+      targetScore: Math.max(0, Math.min(800, Number(plan.targetScore) || 0)),
+      ieltsScore: Number.isFinite(Number(plan.ieltsScore)) ? Number(plan.ieltsScore) : null,
+      ieltsScores: isPlainObject(plan.ieltsScores) ? sanitizeIeltsScores(plan.ieltsScores) : null,
+      ieltsTargetBand: Number.isFinite(Number(plan.ieltsTargetBand)) ? Number(plan.ieltsTargetBand) : null,
+      examDate: /^\d{4}-\d{2}-\d{2}$/.test(String(plan.examDate)) ? String(plan.examDate) : null,
+      weekCount: weeks.length,
+      minutesPerDay: Math.max(30, Math.min(240, Number(plan.minutesPerDay) || 90)),
+      missingFields: Array.isArray(plan.missingFields)
+        ? plan.missingFields.filter((item) => typeof item === "string").slice(0, 6).map((item) => item.slice(0, 160))
+        : [],
+      generatedBy: stringValue(plan.generatedBy, 20) || "local",
+      createdAt: stringValue(plan.createdAt, 40),
+      title: stringValue(plan.title, 80) || "Personal plan",
       summary: stringValue(plan.summary, 420),
       focusAreas: Array.isArray(plan.focusAreas)
         ? plan.focusAreas.filter((area) => typeof area === "string").slice(0, 8).map((area) => area.slice(0, 48))
         : [],
+      generation: {
+        status: generation.status === "generating" || generation.status === "partial" ? generation.status : "complete",
+        totalWeeks: Number.isFinite(Number(generation.totalWeeks)) && Number(generation.totalWeeks) >= weeks.length
+          ? Number(generation.totalWeeks)
+          : weeks.length,
+        nextWeek: Number.isFinite(Number(generation.nextWeek)) ? Number(generation.nextWeek) : weeks.length + 1,
+        error: stringValue(generation.error, 200),
+      },
       weeks,
     };
   }
@@ -334,9 +448,9 @@
       plan.weeks.forEach((week) => {
         if (!isPlainObject(week)) return;
         chunks.push(stringValue(week.title, 80), stringValue(week.goal, 200), stringValue(week.focus, 48));
-        if (Array.isArray(week.tasks)) {
-          week.tasks.forEach((task) => chunks.push(stringValue(task && task.text, 140)));
-        }
+        planWeekTasks(week).forEach((task) => {
+          chunks.push(stringValue(task && task.task, 180), stringValue(task && task.goal, 160), stringValue(task && task.section, 40));
+        });
       });
     }
     return chunks.join(" \n ");
@@ -347,28 +461,7 @@
   }
 
   function rebuildPlanInEnglish(plan) {
-    const builder = window.CompuAI && window.CompuAI.buildLocalRoadmap;
-    if (typeof builder !== "function") return plan;
-    const section = plan.section === "math" ? "math" : "english";
-    const rebuilt = builder({
-      section,
-      source: stringValue(plan.source, 24) || (section === "math" ? "math_mock" : "ielts"),
-      currentScore: Number.isFinite(Number(plan.currentScore)) ? Number(plan.currentScore) : 500,
-      targetScore: Number.isFinite(Number(plan.targetScore)) ? Number(plan.targetScore) : 720,
-      ieltsScore: Number.isFinite(Number(plan.ieltsScore)) ? Number(plan.ieltsScore) : null,
-      domainStats: {},
-    });
-    if (!isPlainObject(rebuilt) || !Array.isArray(rebuilt.weeks)) return plan;
-    rebuilt.weeks.forEach((week, weekIndex) => {
-      const oldWeek = Array.isArray(plan.weeks) ? plan.weeks[weekIndex] : null;
-      if (!oldWeek || !Array.isArray(oldWeek.tasks)) return;
-      week.tasks.forEach((task, taskIndex) => {
-        const oldTask = oldWeek.tasks[taskIndex];
-        if (oldTask && oldTask.done) task.done = true;
-      });
-    });
-    if (plan.createdAt) rebuilt.createdAt = plan.createdAt;
-    return rebuilt;
+    return rebuildPlanFromScratch(plan) || plan;
   }
 
   function migrateLegacyStudyContent() {
@@ -441,6 +534,14 @@
         ...base,
         tasks: Array.isArray(raw.tasks) ? raw.tasks.slice(0, 20).map(Boolean) : base.tasks,
         ieltsScore: typeof raw.ieltsScore === "number" && Number.isFinite(raw.ieltsScore) ? raw.ieltsScore : null,
+        ieltsScores: sanitizeIeltsScores(raw.ieltsScores),
+        ieltsTargetBand: typeof raw.ieltsTargetBand === "number" && Number.isFinite(raw.ieltsTargetBand)
+          ? Math.max(0, Math.min(9, raw.ieltsTargetBand))
+          : base.ieltsTargetBand,
+        studyMinutes: {
+          english: Math.max(30, Math.min(240, Number(raw.studyMinutes?.english) || base.studyMinutes.english)),
+          math: Math.max(30, Math.min(240, Number(raw.studyMinutes?.math) || base.studyMinutes.math)),
+        },
         englishTarget: typeof raw.englishTarget === "number" && Number.isFinite(raw.englishTarget) ? raw.englishTarget : base.englishTarget,
         englishMockResult: isPlainObject(raw.englishMockResult) && typeof raw.englishMockResult.score === "number" ? raw.englishMockResult : null,
         englishMockProgress: isPlainObject(raw.englishMockProgress) && Array.isArray(raw.englishMockProgress.answers) ? raw.englishMockProgress : null,
@@ -1086,15 +1187,10 @@
     let totalTasks = 0;
     let doneTasks = 0;
     ["english", "math"].forEach((sec) => {
-      const plan = data.roadmaps[sec];
-      if (plan && Array.isArray(plan.weeks)) {
-        plan.weeks.forEach((w) => {
-          (w.tasks || []).forEach((t) => {
-            totalTasks += 1;
-            if (t.done) doneTasks += 1;
-          });
-        });
-      }
+      planTasks(data.roadmaps[sec]).forEach((task) => {
+        totalTasks += 1;
+        if (task.done) doneTasks += 1;
+      });
     });
     if (totalTasks === 0) {
       totalTasks = data.tasks.length || 3;
@@ -1192,8 +1288,12 @@
 
     const activePlan = data.roadmaps[data.roadmapSection] || data.roadmaps.english || data.roadmaps.math;
     if (activePlan && Array.isArray(activePlan.weeks)) {
-      const activeWeek = activePlan.weeks.find((w) => w.tasks.some((t) => !t.done)) || activePlan.weeks[activePlan.weeks.length - 1];
-      const tasksToShow = activeWeek.tasks.slice(0, 3);
+      const activeWeek = activePlan.weeks.find((w) => planWeekTasks(w).some((t) => !t.done)) ||
+        activePlan.weeks[activePlan.weeks.length - 1];
+      const days = Array.isArray(activeWeek.days) ? activeWeek.days : [];
+      const activeDay = days.find((day) => day.tasks.some((task) => !task.done)) || days[days.length - 1];
+      if (!activeDay) return;
+      const tasksToShow = activeDay.tasks.slice(0, 3);
       tasksToShow.forEach((task, idx) => {
         const label = document.createElement("label");
         label.className = `task${task.done ? " checked" : ""}`;
@@ -1203,23 +1303,23 @@
         input.addEventListener("change", () => {
           const latest = readStudyData();
           const targetPlan = latest.roadmaps[activePlan.section];
-          if (targetPlan?.weeks?.[activeWeek.week - 1]?.tasks?.[idx]) {
-            targetPlan.weeks[activeWeek.week - 1].tasks[idx].done = input.checked;
-            saveStudyData({ roadmaps: latest.roadmaps });
-            label.classList.toggle("checked", input.checked);
-            refreshDashboardAndProgress();
-            renderRoadmapView();
-            if (targetPlan.weeks[activeWeek.week - 1].tasks.every((t) => t.done)) {
-              showToast(`Week ${activeWeek.week} tasks complete!`);
-              burstConfetti();
-            }
+          const targetDay = targetPlan?.weeks?.[activeWeek.week - 1]?.days?.[activeDay.day - 1];
+          if (!targetDay?.tasks?.[idx]) return;
+          targetDay.tasks[idx].done = input.checked;
+          saveStudyData({ roadmaps: latest.roadmaps });
+          label.classList.toggle("checked", input.checked);
+          refreshDashboardAndProgress();
+          renderRoadmapView();
+          if (targetDay.tasks.every((t) => t.done)) {
+            showToast(`Week ${activeWeek.week} · Day ${activeDay.day} complete!`);
+            burstConfetti();
           }
         });
         const box = document.createElement("span");
         const title = document.createElement("b");
-        title.textContent = task.text;
+        title.textContent = task.task;
         const meta = document.createElement("small");
-        meta.textContent = `Week ${activeWeek.week}`;
+        meta.textContent = `Week ${activeWeek.week} · Day ${activeDay.day} · ${task.minutes} min`;
         label.append(input, box, title, meta);
         list.append(label);
       });
@@ -1334,6 +1434,7 @@
       btn.addEventListener("click", () => {
         const section = btn.dataset.roadmapSection;
         saveStudyData({ roadmapSection: section });
+        activeRoadmapWeek = null;
         renderRoadmapView();
         refreshDashboardAndProgress();
       });
@@ -1344,6 +1445,7 @@
       btn.addEventListener("click", () => {
         const path = btn.dataset.englishPath;
         saveStudyData({ englishPath: path });
+        activeRoadmapWeek = null;
         renderRoadmapView();
         renderSkillsResult(readStudyData());
         refreshDashboardAndProgress();
@@ -1354,32 +1456,47 @@
     $("#roadmap-ielts-panel").addEventListener("submit", async (event) => {
       event.preventDefault();
       const input = $("#roadmap-ielts-score");
-      const targetInput = $("#roadmap-english-target");
-      const score = Number(input.value);
-      const target = Math.max(500, Math.min(800, Number(targetInput.value) || 720));
+      const targetInput = $("#roadmap-ielts-target-band");
+      const overall = Number(input.value);
+      const targetBand = Number(targetInput.value);
       const error = $("#roadmap-ielts-error");
       error.textContent = "";
-      if (!input.value || score < 0 || score > 9 || score * 2 !== Math.round(score * 2)) {
-        error.textContent = "Enter an IELTS score from 0 to 9 in 0.5 steps.";
+      if (!input.value || overall < 0 || overall > 9 || overall * 2 !== Math.round(overall * 2)) {
+        error.textContent = "Enter an overall band from 0 to 9 in 0.5 steps.";
         return;
       }
-      await runEnglishIeltsRoadmap(score, target);
+      if (!targetInput.value || targetBand > 9 || targetBand * 2 !== Math.round(targetBand * 2) ||
+        targetBand < overall || (targetBand === overall && overall < 9)) {
+        error.textContent = "Enter a target band above your current band, from 0 to 9 in 0.5 steps.";
+        return;
+      }
+      const skillInputs = [
+        ["listening", "#roadmap-ielts-listening", "Listening"],
+        ["reading", "#roadmap-ielts-reading", "Reading"],
+        ["writing", "#roadmap-ielts-writing", "Writing"],
+        ["speaking", "#roadmap-ielts-speaking", "Speaking"],
+      ];
+      const skillValues = {};
+      for (const [key, selector, label] of skillInputs) {
+        const element = $(selector);
+        const raw = element ? element.value.trim() : "";
+        if (!raw) continue;
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value < 0 || value > 9 || value * 2 !== Math.round(value * 2)) {
+          error.textContent = `Enter the ${label} band from 0 to 9 in 0.5 steps, or leave it blank.`;
+          return;
+        }
+        skillValues[key] = value;
+      }
+      await runEnglishIeltsRoadmap(overall, targetBand, skillValues);
     });
 
     // Start or resume 54-question English Mock
     $("#start-english-mock").addEventListener("click", openEnglishMockView);
     $("#regen-mock-roadmap").addEventListener("click", async () => {
-      const data = readStudyData();
-      if (!data.englishMockResult) return;
-      const target = Math.max(500, Math.min(800, Number($("#roadmap-english-target").value) || data.englishTarget || 720));
-      await generateAndStoreRoadmap({
-        section: "english",
-        source: "mock54",
-        currentScore: data.englishMockResult.score,
-        targetScore: target,
-        domainStats: data.englishMockResult.domainStats,
-        missedTopics: data.englishMockResult.missedTopics || [],
-      });
+      const params = collectRoadmapParams("english");
+      if (params.source !== "mock54") return;
+      await generateAndStoreRoadmap(params);
     });
 
     // Math section roadmap buttons
@@ -1388,25 +1505,46 @@
     });
     $("#generate-math-roadmap").addEventListener("click", async () => {
       const data = readStudyData();
-      const target = Math.max(500, Math.min(800, Number($("#roadmap-math-target").value) || data.mathTarget || 760));
       if (typeof data.mathScore !== "number") {
         showToast("Take the 44-question SAT Math Mock test first");
         navigate("math");
         return;
       }
-      await generateAndStoreRoadmap({
-        section: "math",
-        source: "math_mock",
-        currentScore: data.mathScore,
-        targetScore: target,
-        domainStats: data.mathDomainStats || {},
-        missedTopics: [],
-      });
+      await generateAndStoreRoadmap(collectRoadmapParams("math"));
+    });
+
+    $("#roadmap-resume").addEventListener("click", async () => {
+      const data = readStudyData();
+      await generateAndStoreRoadmap(collectRoadmapParams(data.roadmapSection), { resume: true });
+    });
+
+    $("#roadmap-retry").addEventListener("click", async () => {
+      if (!lastRoadmapParams) {
+        showToast("Choose a section and start again");
+        return;
+      }
+      await generateAndStoreRoadmap(lastRoadmapParams);
     });
 
     // SVG Map nodes click/keyboard
     $$(".map-node").forEach((node) => {
-      const open = () => openWeekModal(Number(node.dataset.week));
+      const open = () => {
+        const data = readStudyData();
+        const plan = data.roadmaps[data.roadmapSection];
+        if (!plan) {
+          showToast("Create a roadmap for this section first");
+          return;
+        }
+        const weekNum = Number(node.dataset.week);
+        if (!plan.weeks[weekNum - 1]) {
+          showToast("Your plan is shorter than 8 weeks");
+          return;
+        }
+        activeRoadmapWeek = weekNum;
+        renderRoadmapView();
+        const tabs = $("#roadmap-week-tabs");
+        if (tabs) tabs.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
       node.addEventListener("click", open);
       node.addEventListener("keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") {
@@ -1419,11 +1557,93 @@
     renderRoadmapView();
   }
 
-  async function runEnglishIeltsRoadmap(ieltsScore, targetScore = 720) {
-    const satEq = window.CompuAI.ieltsToSatRW(ieltsScore);
+  function readRoadmapSettings(section) {
+    const data = readStudyData();
+    const dateInput = $(section === "math" ? "#roadmap-math-exam-date" : "#roadmap-english-exam-date");
+    const minutesInput = $(section === "math" ? "#roadmap-math-minutes" : "#roadmap-english-minutes");
+    const examDate = dateInput && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value) ? dateInput.value : data.examDate;
+    const minutesPerDay = minutesInput
+      ? Math.max(30, Math.min(240, Number(minutesInput.value) || 90))
+      : data.studyMinutes[section] || 90;
+    return { examDate, minutesPerDay };
+  }
+
+  function collectRoadmapParams(section) {
+    const data = readStudyData();
+    const settings = readRoadmapSettings(section);
+    const weekCount = window.CompuAI.weeksUntil(settings.examDate) || 8;
+
+    if (section === "math") {
+      const target = Math.max(200, Math.min(800, Number($("#roadmap-math-target").value) || data.mathTarget || 760));
+      return {
+        section: "math",
+        track: "math",
+        source: "math_mock",
+        currentScore: typeof data.mathScore === "number" ? data.mathScore : 500,
+        targetScore: target,
+        domainStats: data.mathDomainStats || {},
+        mistakes: data.mistakes,
+        examDate: settings.examDate,
+        minutesPerDay: settings.minutesPerDay,
+        weekCount,
+      };
+    }
+
+    if (data.englishPath === "mock" && data.englishMockResult) {
+      const target = Math.max(500, Math.min(800, Number($("#roadmap-english-target").value) || data.englishTarget || 720));
+      return {
+        section: "english",
+        track: "sat_rw",
+        source: "mock54",
+        currentScore: data.englishMockResult.score,
+        targetScore: target,
+        domainStats: data.englishMockResult.domainStats,
+        missedTopics: data.englishMockResult.missedTopics || [],
+        mistakes: data.mistakes,
+        examDate: settings.examDate,
+        minutesPerDay: settings.minutesPerDay,
+        weekCount,
+      };
+    }
+
+    const overall = typeof data.ieltsScore === "number" ? data.ieltsScore : 6;
+    const targetBand = Math.max(0, Math.min(9, Number(data.ieltsTargetBand) || 7));
+    return {
+      section: "english",
+      track: "ielts",
+      source: "ielts",
+      currentScore: window.CompuAI.ieltsToSatRW(overall),
+      targetScore: window.CompuAI.ieltsToSatRW(targetBand),
+      ieltsScore: overall,
+      ieltsScores: data.ieltsScores || {},
+      ieltsTargetBand: targetBand,
+      domainStats: {},
+      mistakes: data.mistakes,
+      examDate: settings.examDate,
+      minutesPerDay: settings.minutesPerDay,
+      weekCount,
+    };
+  }
+
+  function setRoadmapProgress(week, totalWeeks, message, note) {
+    const box = $("#roadmap-progress");
+    if (!box) return;
+    box.hidden = false;
+    const safeTotal = Math.max(1, Number(totalWeeks) || 8);
+    const pct = Math.max(0, Math.min(100, Math.round((Number(week) / safeTotal) * 100)));
+    $("#roadmap-progress-text").textContent = message || `Week ${week} of ${safeTotal} is being generated…`;
+    $("#roadmap-progress-pct").textContent = `${pct}%`;
+    $("#roadmap-progress-fill").style.width = `${pct}%`;
+    if (note) $("#roadmap-progress-note").textContent = note;
+  }
+
+  async function runEnglishIeltsRoadmap(ieltsScore, targetBand, skillValues = {}) {
+    const satTarget = window.CompuAI.ieltsToSatRW(targetBand);
     const updated = saveStudyData({
       ieltsScore,
-      englishTarget: targetScore,
+      ieltsScores: { ...skillValues, overall: ieltsScore },
+      ieltsTargetBand: targetBand,
+      englishTarget: satTarget,
       roadmapSection: "english",
       englishPath: "ielts",
     });
@@ -1434,42 +1654,91 @@
     $("#roadmap-ielts-score").value = String(ieltsScore);
     renderSkillsResult(readStudyData());
 
-    await generateAndStoreRoadmap({
-      section: "english",
-      source: "ielts",
-      currentScore: satEq,
-      targetScore,
-      ieltsScore,
-      domainStats: {},
-      missedTopics: [],
-    });
+    await generateAndStoreRoadmap(collectRoadmapParams("english"));
   }
 
-  async function generateAndStoreRoadmap(params) {
+  async function generateAndStoreRoadmap(params, options = {}) {
+    if (roadmapGenerating) {
+      showToast("Your roadmap is still being generated");
+      return;
+    }
+    roadmapGenerating = true;
+    lastRoadmapParams = params;
+    const section = params.section;
+    const totalWeeks = Math.max(1, Number(params.weekCount) || 8);
     const setupEls = [$("#roadmap-english-setup"), $("#roadmap-math-setup"), $("#roadmap-summary-card")];
     setupEls.forEach((el) => el && el.classList.add("is-loading"));
-    showToast(window.CompuAI.hasApiKey() ? "AI is building your personal roadmap…" : "Building a local plan…");
+    $("#roadmap-error").hidden = true;
+    setRoadmapProgress(
+      0,
+      totalWeeks,
+      "Preparing your plan…",
+      window.CompuAI.hasApiKey()
+        ? "One week is generated per request, so the plan is never cut off. Keep this tab open."
+        : "No AI key found, so a complete local plan is built instantly. Add a key in Profile for a personalized plan."
+    );
+    showToast(window.CompuAI.hasApiKey() ? "Building your roadmap week by week…" : "Building your local plan…");
 
     try {
-      const { plan, usedAI, reason } = await window.CompuAI.generateRoadmap(params);
       const data = readStudyData();
-      const roadmaps = { ...data.roadmaps, [params.section]: plan };
+      const existingPlan = options.resume ? data.roadmaps[section] : null;
+      const result = await window.CompuAI.generateRoadmap(
+        { ...params, mistakes: params.mistakes || data.mistakes },
+        {
+          existingPlan,
+          onProgress: ({ week, totalWeeks: total }) => {
+            setRoadmapProgress(week, total, `Week ${week} of ${total} is being generated…`);
+          },
+          onWeek: (partial) => {
+            const latest = readStudyData();
+            saveStudyData({ roadmaps: { ...latest.roadmaps, [section]: partial } });
+          },
+        }
+      );
+
+      const latest = readStudyData();
       saveStudyData({
-        roadmaps,
-        roadmapSection: params.section,
-        ...(params.section === "english" ? { englishTarget: params.targetScore } : { mathTarget: params.targetScore }),
+        roadmaps: { ...latest.roadmaps, [section]: result.plan },
+        roadmapSection: section,
+        examDate: params.examDate || latest.examDate,
+        studyMinutes: { ...latest.studyMinutes, [section]: params.minutesPerDay },
+        ...(section === "english"
+          ? {
+            englishTarget: result.plan.targetScore,
+            ...(params.track === "ielts" && params.ieltsTargetBand
+              ? { ieltsTargetBand: params.ieltsTargetBand, ieltsScores: { ...(params.ieltsScores || {}), overall: params.ieltsScore } }
+              : {}),
+          }
+          : { mathTarget: result.plan.targetScore }),
       });
+
+      activeRoadmapWeek = null;
       renderRoadmapView();
       refreshDashboardAndProgress();
-      if (usedAI) {
-        showToast("Your personal 8-week AI roadmap is ready!");
-      } else if (reason && reason !== "NO_KEY") {
-        showToast("AI connection failed — a local plan was created");
+
+      if (result.usedAI && result.fallbackWeeks) {
+        showToast(`Roadmap ready — ${result.fallbackWeeks} week(s) use the built-in template`);
+      } else if (result.usedAI) {
+        showToast("Your personal roadmap is ready!");
+      } else if (result.reason === "NO_KEY") {
+        showToast("Local plan created. Add an AI key in Profile for a personalized plan.");
+      } else if (result.reason === "PARTIAL_FALLBACK") {
+        showToast("AI output was incomplete, so the built-in plan was used");
       } else {
-        showToast("8-week roadmap created");
+        showToast("AI was unavailable, so a complete local plan was created");
       }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      $("#roadmap-error").hidden = false;
+      $("#roadmap-error-text").textContent = message === "NO_KEY"
+        ? "Add your API key in Profile, then try again."
+        : message;
+      showToast("Roadmap generation failed — you can retry");
     } finally {
+      roadmapGenerating = false;
       setupEls.forEach((el) => el && el.classList.remove("is-loading"));
+      const progress = $("#roadmap-progress");
+      if (progress) progress.hidden = true;
     }
   }
 
@@ -1512,7 +1781,23 @@
       $("#ielts-estimate-hint").textContent = `IELTS ${data.ieltsScore.toFixed(1)} ≈ ${window.CompuAI.ieltsToSatRW(data.ieltsScore)} SAT R&W score`;
     }
     $("#roadmap-english-target").value = String(data.englishTarget || 720);
+    $("#roadmap-ielts-target-band").value = String(data.ieltsTargetBand || 7);
     $("#roadmap-math-target").value = String(data.mathTarget || 760);
+    $("#roadmap-english-exam-date").value = data.examDate || "";
+    $("#roadmap-math-exam-date").value = data.examDate || "";
+    $("#roadmap-english-minutes").value = String(data.studyMinutes.english || 90);
+    $("#roadmap-math-minutes").value = String(data.studyMinutes.math || 90);
+
+    const savedScores = data.ieltsScores || {};
+    [
+      ["listening", "#roadmap-ielts-listening"],
+      ["reading", "#roadmap-ielts-reading"],
+      ["writing", "#roadmap-ielts-writing"],
+      ["speaking", "#roadmap-ielts-speaking"],
+    ].forEach(([key, selector]) => {
+      const element = $(selector);
+      if (element) element.value = Number.isFinite(savedScores[key]) ? String(savedScores[key]) : "";
+    });
 
     // Mock launch box status
     if (data.englishMockProgress && !data.englishMockProgress.finished) {
@@ -1534,34 +1819,30 @@
       $("#view-last-mock").hidden = true;
     }
 
-    // Math setup status
-    $("#roadmap-math-current-score").textContent =
-      typeof data.mathScore === "number" ? `${data.mathScore} / 800` : "Not taken";
+    renderMathSetup(data);
 
     // Render active section's plan
     const plan = data.roadmaps[section];
     const summaryCard = $("#roadmap-summary-card");
-    const weeksGrid = $("#roadmap-weeks-grid");
-    weeksGrid.replaceChildren();
+    const planBox = $("#roadmap-plan");
+    const emptyBox = $("#roadmap-empty");
 
-    if (!plan) {
+    if (!plan || !Array.isArray(plan.weeks) || !plan.weeks.length) {
       summaryCard.hidden = true;
+      planBox.hidden = true;
+      emptyBox.hidden = false;
+      $("#roadmap-empty-title").textContent = section === "english"
+        ? "No English roadmap yet"
+        : "No SAT Math roadmap yet";
+      $("#roadmap-empty-copy").textContent = section === "english"
+        ? "Enter your IELTS bands or take the 54-question Mock Test above. The plan is built one week at a time, so nothing gets cut off."
+        : "Take the 44-question SAT Math Mock test above, then click \u201cBuild Roadmap\u201d. Your weakest domains get the most minutes.";
       updateJourneyMap(null, section);
-      const emptyCard = document.createElement("div");
-      emptyCard.className = "solid-card roadmap-summary";
-      const h = document.createElement("h3");
-      h.textContent = section === "english"
-        ? "No 8-week English roadmap yet"
-        : "No 8-week Math roadmap yet";
-      const p = document.createElement("p");
-      p.textContent = section === "english"
-        ? "Enter your IELTS score above or take the 54-question Mock Test to create your personal AI plan."
-        : "Take the 44-question SAT Math Mock test first, then click \u201cBuild Math Roadmap with AI\u201d.";
-      emptyCard.append(h, p);
-      weeksGrid.append(emptyCard);
       return;
     }
 
+    emptyBox.hidden = true;
+    planBox.hidden = false;
     summaryCard.hidden = false;
     $("#roadmap-source-tag").textContent = `${plan.section === "english" ? "English" : "Math"} · ${plan.sourceLabel || "Diagnostic"} · ${plan.generatedBy === "local" ? "Local" : `AI (${plan.generatedBy})`}`;
     $("#roadmap-plan-title").textContent = plan.title;
@@ -1576,46 +1857,196 @@
       focusBox.append(span);
     });
 
+    const defaultsEl = $("#roadmap-defaults");
+    if (plan.missingFields && plan.missingFields.length) {
+      defaultsEl.hidden = false;
+      defaultsEl.textContent = `Defaults used: ${plan.missingFields.join(" ")}`;
+    } else {
+      defaultsEl.hidden = true;
+      defaultsEl.textContent = "";
+    }
+
+    const paused = Boolean(plan.generation && plan.generation.status !== "complete");
+    $("#roadmap-resume").hidden = !paused;
+    $("#roadmap-resume-note").hidden = !paused;
+    if (paused && plan.generation.nextWeek) {
+      $("#roadmap-resume-note").textContent =
+        `Generation paused after week ${Math.max(1, plan.generation.nextWeek - 1)} of ${plan.generation.totalWeeks || plan.weeks.length}. Resume to finish the remaining weeks.`;
+    }
+    const genNote = $("#roadmap-gen-note");
+    if (genNote) {
+      const genError = !paused && plan.generation ? plan.generation.error : "";
+      genNote.hidden = !genError;
+      genNote.textContent = genError ? `Note: ${genError}` : "";
+    }
+
+    if (activeRoadmapWeek === null || activeRoadmapWeek > plan.weeks.length) {
+      const incompleteWeek = plan.weeks.find((week) => planWeekTasks(week).some((task) => !task.done));
+      activeRoadmapWeek = incompleteWeek ? incompleteWeek.week : plan.weeks.length;
+    }
+
     updateJourneyMap(plan, section);
+    renderWeekTabs(plan);
+    renderRoadmapWeek(plan, activeRoadmapWeek);
+  }
 
-    // Find current week index (first week not 100% done)
-    let currentWeekNum = plan.weeks.find((w) => w.tasks.some((t) => !t.done))?.week || 8;
+  function renderMathSetup(data) {
+    const taken = typeof data.mathScore === "number";
+    $("#roadmap-math-current-score").textContent = taken ? `${data.mathScore} / 800` : "Not taken";
+
+    const generateBtn = $("#generate-math-roadmap");
+    generateBtn.disabled = !taken;
+    generateBtn.textContent = taken
+      ? data.roadmaps.math ? "Rebuild Roadmap" : "Build Roadmap"
+      : "Take the Mock Test first";
+
+    const stepOne = $("#roadmap-math-step-1");
+    const stepTwo = $("#roadmap-math-step-2");
+    if (stepOne) stepOne.classList.toggle("is-done", taken);
+    if (stepTwo) stepTwo.classList.toggle("is-done", Boolean(data.roadmaps.math));
+
+    const hint = $("#roadmap-math-hint");
+    hint.textContent = taken
+      ? "Your mock result is ready. Build a day-by-day plan that prioritizes your weakest domains."
+      : "The Build button unlocks after you finish the 44-question SAT Math Mock.";
+
+    const breakdown = $("#roadmap-math-domains");
+    breakdown.replaceChildren();
+    if (data.mathDomainStats) {
+      [
+        ["algebra", "Algebra"],
+        ["advanced", "Advanced Math"],
+        ["data", "Problem-Solving & Data Analysis"],
+        ["geometry", "Geometry & Trigonometry"],
+      ].forEach(([key, label]) => {
+        const pct = Math.max(0, Math.min(100, Number(data.mathDomainStats[key]) || 0));
+        const row = document.createElement("div");
+        row.className = "domain-row";
+        const name = document.createElement("span");
+        name.textContent = label;
+        const barWrap = document.createElement("div");
+        barWrap.className = "domain-bar";
+        const fill = document.createElement("i");
+        fill.style.width = `${pct}%`;
+        barWrap.append(fill);
+        const value = document.createElement("b");
+        value.textContent = `${pct}%`;
+        row.append(name, barWrap, value);
+        breakdown.append(row);
+      });
+      $("#roadmap-math-domains").hidden = false;
+    } else {
+      $("#roadmap-math-domains").hidden = true;
+    }
+  }
+
+  function renderWeekTabs(plan) {
+    const tabs = $("#roadmap-week-tabs");
+    tabs.replaceChildren();
     plan.weeks.forEach((week) => {
-      const doneCount = week.tasks.filter((t) => t.done).length;
-      const total = week.tasks.length || 4;
-      const pct = Math.round((doneCount / total) * 100);
-      const isDone = doneCount === total;
-      const isCurrent = !isDone && week.week === currentWeekNum;
+      const tasks = planWeekTasks(week);
+      const done = tasks.filter((task) => task.done).length;
+      const pct = Math.round((done / (tasks.length || 1)) * 100);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `week-tab${week.week === activeRoadmapWeek ? " is-active" : ""}${pct === 100 ? " is-done" : ""}`;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(week.week === activeRoadmapWeek));
+      const label = document.createElement("strong");
+      label.textContent = `Week ${week.week}`;
+      const focus = document.createElement("small");
+      focus.textContent = week.focus || "SAT";
+      const count = document.createElement("em");
+      count.textContent = `${done}/${tasks.length}`;
+      const bar = document.createElement("span");
+      bar.className = "week-tab-bar";
+      const fill = document.createElement("i");
+      fill.style.width = `${pct}%`;
+      bar.append(fill);
+      btn.append(label, focus, count, bar);
+      btn.addEventListener("click", () => {
+        activeRoadmapWeek = week.week;
+        renderWeekTabs(plan);
+        renderRoadmapWeek(plan, week.week);
+        $("#roadmap-week-panel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+      tabs.append(btn);
+    });
+  }
 
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = `solid-card week-card${isDone ? " is-done" : ""}${isCurrent ? " is-current" : ""}`;
+  function renderRoadmapWeek(plan, weekNumber) {
+    const week = plan.weeks[weekNumber - 1];
+    if (!week) return;
+    const allTasks = planWeekTasks(week);
+    const done = allTasks.filter((task) => task.done).length;
+    $("#roadmap-week-phase").textContent = week.phase || `Week ${week.week}`;
+    $("#roadmap-week-title").textContent = week.title || `Week ${week.week}`;
+    $("#roadmap-week-goal").textContent = week.goal || "";
+    $("#roadmap-week-progress").textContent = `${done} / ${allTasks.length} tasks`;
+    $("#roadmap-week-minutes").textContent = `${plan.minutesPerDay || 90} min/day`;
 
-      const head = document.createElement("div");
-      head.className = "week-card-head";
-      const badge = document.createElement("span");
-      badge.className = "tag";
-      badge.textContent = `Week ${week.week} · ${week.focus || "SAT"}`;
-      const stat = document.createElement("small");
-      stat.className = "helper-note";
-      stat.textContent = `${doneCount}/${total}`;
-      head.append(badge, stat);
+    const grid = $("#roadmap-day-grid");
+    grid.replaceChildren();
+    (week.days || []).forEach((day) => {
+      const dayTotal = day.tasks.reduce((sum, task) => sum + task.minutes, 0);
+      const dayDone = day.tasks.length && day.tasks.every((task) => task.done);
+      const card = document.createElement("article");
+      card.className = `day-card${day.isRest ? " is-rest" : ""}${dayDone ? " is-done" : ""}`;
+      const head = document.createElement("header");
+      const title = document.createElement("strong");
+      title.textContent = day.isRest ? `Day ${day.day} · Review & rest` : `Day ${day.day}`;
+      const minutes = document.createElement("span");
+      minutes.className = "tag";
+      minutes.textContent = `${dayTotal} min`;
+      head.append(title, minutes);
 
-      const title = document.createElement("h4");
-      title.textContent = week.title;
+      const list = document.createElement("div");
+      list.className = "day-tasks";
+      day.tasks.forEach((task, taskIndex) => {
+        const label = document.createElement("label");
+        label.className = `day-task${task.done ? " checked" : ""}`;
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = Boolean(task.done);
+        input.addEventListener("change", () => {
+          const latest = readStudyData();
+          const target = latest.roadmaps[plan.section]?.weeks?.[weekNumber - 1]?.days?.[day.day - 1]?.tasks?.[taskIndex];
+          if (!target) return;
+          target.done = input.checked;
+          saveStudyData({ roadmaps: latest.roadmaps });
+          renderRoadmapView();
+          refreshDashboardAndProgress();
+          const refreshed = readStudyData();
+          const refreshedDay = refreshed.roadmaps[plan.section]?.weeks?.[weekNumber - 1]?.days?.[day.day - 1];
+          if (refreshedDay && refreshedDay.tasks.every((item) => item.done)) {
+            showToast(`Week ${weekNumber} · Day ${day.day} complete!`);
+            burstConfetti();
+          }
+        });
+        const box = document.createElement("span");
+        box.className = "day-task-box";
+        const body = document.createElement("div");
+        body.className = "day-task-body";
+        const meta = document.createElement("div");
+        meta.className = "day-task-meta";
+        const sectionTag = document.createElement("span");
+        sectionTag.className = "tag";
+        sectionTag.textContent = task.section;
+        const taskMinutes = document.createElement("b");
+        taskMinutes.textContent = `${task.minutes} min`;
+        meta.append(sectionTag, taskMinutes);
+        const text = document.createElement("b");
+        text.className = "day-task-text";
+        text.textContent = task.task;
+        const goal = document.createElement("small");
+        goal.textContent = `Goal: ${task.goal}`;
+        body.append(meta, text, goal);
+        label.append(input, box, body);
+        list.append(label);
+      });
 
-      const goal = document.createElement("p");
-      goal.textContent = week.goal;
-
-      const barWrap = document.createElement("div");
-      barWrap.className = "week-progress-bar";
-      const barFill = document.createElement("i");
-      barFill.style.width = `${pct}%`;
-      barWrap.append(barFill);
-
-      card.append(head, title, goal, barWrap);
-      card.addEventListener("click", () => openWeekModal(week.week));
-      weeksGrid.append(card);
+      card.append(head, list);
+      grid.append(card);
     });
   }
 
@@ -1626,18 +2057,21 @@
 
     let currentWeek = 1;
     if (plan && Array.isArray(plan.weeks)) {
-      const incomplete = plan.weeks.find((w) => w.tasks.some((t) => !t.done));
-      currentWeek = incomplete ? incomplete.week : 8;
+      const incomplete = plan.weeks.find((week) => planWeekTasks(week).some((task) => !task.done));
+      currentWeek = incomplete ? incomplete.week : plan.weeks.length;
     }
 
     nodes.forEach((node) => {
       const weekNum = Number(node.dataset.week);
       const circle = $("circle", node);
       const weekObj = plan?.weeks?.[weekNum - 1];
-      const isDone = Boolean(weekObj && weekObj.tasks.length && weekObj.tasks.every((t) => t.done));
-      const isCurrent = Boolean(plan && !isDone && weekNum === currentWeek) || (!plan && weekNum === 1);
+      const weekTasks = planWeekTasks(weekObj);
+      const isDone = Boolean(weekTasks.length && weekTasks.every((task) => task.done));
+      const isHidden = Boolean(plan) && !weekObj;
+      const isCurrent = !isHidden && (Boolean(plan && !isDone && weekNum === currentWeek) || (!plan && weekNum === 1));
       node.classList.toggle("done", isDone);
       node.classList.toggle("current", isCurrent);
+      node.classList.toggle("is-hidden", isHidden);
       if (circle) circle.setAttribute("r", isCurrent ? "28" : "24");
     });
 
@@ -1648,8 +2082,12 @@
 
     if (donePath && typeof donePath.getTotalLength === "function") {
       const totalLen = donePath.getTotalLength() || 1100;
-      const doneWeeks = plan ? plan.weeks.filter((w) => w.tasks.every((t) => t.done)).length : 0;
-      const progressRatio = plan ? Math.max(0.05, Math.min(1, doneWeeks / 8)) : 0;
+      const doneWeeks = plan ? plan.weeks.filter((week) => {
+        const tasks = planWeekTasks(week);
+        return tasks.length && tasks.every((task) => task.done);
+      }).length : 0;
+      const totalWeeks = plan && plan.weeks.length ? plan.weeks.length : 8;
+      const progressRatio = plan ? Math.max(0.05, Math.min(1, doneWeeks / totalWeeks)) : 0;
       donePath.style.strokeDasharray = String(totalLen);
       donePath.style.strokeDashoffset = String(totalLen * (1 - progressRatio));
     }
@@ -1669,57 +2107,6 @@
     if (goalLabel) {
       goalLabel.textContent = plan ? `Goal: ${plan.targetScore}` : "Week 8: Goal";
     }
-  }
-
-  function openWeekModal(weekNum) {
-    const data = readStudyData();
-    const plan = data.roadmaps[data.roadmapSection];
-    if (!plan) {
-      showToast("Create a roadmap for this section first");
-      return;
-    }
-    const week = plan.weeks[weekNum - 1];
-    if (!week) return;
-    activeModalWeek = { section: data.roadmapSection, weekNum };
-
-    $("#week-label").textContent = `Week ${week.week} · ${data.roadmapSection === "english" ? "SAT English" : "SAT Math"}`;
-    $("#week-title").textContent = week.title;
-    $("#week-goal").textContent = week.goal;
-    $("#week-hours-badge").textContent = `${week.hours} hours`;
-    $("#week-tasks-badge").textContent = `${week.tasks.filter((t) => t.done).length} / ${week.tasks.length} tasks`;
-    $("#week-focus-badge").textContent = week.focus || "SAT";
-
-    const list = $("#week-tasks-list");
-    list.replaceChildren();
-    week.tasks.forEach((task, taskIdx) => {
-      const label = document.createElement("label");
-      label.className = `task${task.done ? " checked" : ""}`;
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.checked = Boolean(task.done);
-      input.addEventListener("change", () => {
-        const latest = readStudyData();
-        const targetWeek = latest.roadmaps[activeModalWeek.section]?.weeks?.[activeModalWeek.weekNum - 1];
-        if (!targetWeek) return;
-        targetWeek.tasks[taskIdx].done = input.checked;
-        saveStudyData({ roadmaps: latest.roadmaps });
-        label.classList.toggle("checked", input.checked);
-        $("#week-tasks-badge").textContent = `${targetWeek.tasks.filter((t) => t.done).length} / ${targetWeek.tasks.length} tasks`;
-        renderRoadmapView();
-        refreshDashboardAndProgress();
-        if (targetWeek.tasks.every((t) => t.done)) {
-          showToast(`Week ${week.week} complete — great job!`);
-          burstConfetti();
-        }
-      });
-      const box = document.createElement("span");
-      const title = document.createElement("b");
-      title.textContent = task.text;
-      label.append(input, box, title);
-      list.append(label);
-    });
-
-    $("#week-sheet").showModal();
   }
 
   // ==================== 54-QUESTION ENGLISH MOCK TEST ====================
@@ -1783,14 +2170,7 @@
       navigate("roadmap");
       saveStudyData({ roadmapSection: "english", englishPath: "mock" });
       renderRoadmapView();
-      await generateAndStoreRoadmap({
-        section: "english",
-        source: "mock54",
-        currentScore: data.englishMockResult.score,
-        targetScore: data.englishTarget || 720,
-        domainStats: data.englishMockResult.domainStats,
-        missedTopics: data.englishMockResult.missedTopics || [],
-      });
+      await generateAndStoreRoadmap(collectRoadmapParams("english"));
     });
 
     $("#mock-ai-analyze").addEventListener("click", runMockAiAnalysis);
@@ -2270,14 +2650,7 @@
       navigate("roadmap");
       saveStudyData({ roadmapSection: "math" });
       renderRoadmapView();
-      await generateAndStoreRoadmap({
-        section: "math",
-        source: "math_mock",
-        currentScore: data.mathScore,
-        targetScore: data.mathTarget || 760,
-        domainStats: data.mathDomainStats || {},
-        missedTopics: [],
-      });
+      await generateAndStoreRoadmap(collectRoadmapParams("math"));
     });
 
     $("#math-ai-analyze").addEventListener("click", runMathAiAnalysis);
@@ -2782,7 +3155,8 @@
         error.textContent = "Enter a score from 0 to 9 in 0.5 steps.";
         return;
       }
-      await runEnglishIeltsRoadmap(score, readStudyData().englishTarget || 720);
+      const data = readStudyData();
+      await runEnglishIeltsRoadmap(score, data.ieltsTargetBand || Math.min(9, score + 0.5), data.ieltsScores || {});
     });
 
     $("#skills-launch-mock").addEventListener("click", openEnglishMockView);
@@ -3353,55 +3727,33 @@
     if (plan === null) return null;
     if (!isPlainObject(plan)) invalidImport();
     assertKnownKeys(plan, [
+      "version",
       "section",
+      "track",
       "source",
       "sourceLabel",
       "currentScore",
       "targetScore",
+      "ieltsScore",
+      "ieltsScores",
+      "ieltsTargetBand",
+      "examDate",
+      "weekCount",
+      "minutesPerDay",
+      "missingFields",
       "generatedBy",
       "createdAt",
       "title",
       "summary",
       "focusAreas",
+      "generation",
       "weeks",
     ]);
     if (plan.section !== "english" && plan.section !== "math") invalidImport();
-    if (!Array.isArray(plan.weeks) || plan.weeks.length !== 8) invalidImport();
-    const weeks = plan.weeks.map((week, index) => {
-      if (!isPlainObject(week)) invalidImport();
-      assertRequiredKeys(week, ["week", "title", "goal", "hours", "focus", "tasks"]);
-      if (!Array.isArray(week.tasks) || week.tasks.length < 1 || week.tasks.length > 4) invalidImport();
-      return {
-        week: readImportInteger(week.week, 1, 8),
-        title: readImportString(week.title, 70),
-        goal: readImportString(week.goal, 180),
-        hours: readImportNumber(week.hours, 1, 24),
-        focus: readImportString(week.focus, 40),
-        tasks: week.tasks.map((task) => {
-          if (!isPlainObject(task)) invalidImport();
-          assertRequiredKeys(task, ["text", "done"]);
-          return {
-            text: readImportString(task.text, 120, 1),
-            done: readImportBoolean(task.done),
-          };
-        }),
-      };
-    });
-    const focusAreas = plan.focusAreas === undefined ? [] : plan.focusAreas;
-    if (!Array.isArray(focusAreas) || focusAreas.length > 8) invalidImport();
-    return {
-      section: plan.section,
-      source: plan.source === undefined ? "" : readImportString(plan.source, 30),
-      sourceLabel: plan.sourceLabel === undefined ? "Diagnostic" : readImportString(plan.sourceLabel, 60),
-      currentScore: plan.currentScore === undefined ? 0 : readImportNumber(plan.currentScore, 0, 800),
-      targetScore: plan.targetScore === undefined ? 0 : readImportNumber(plan.targetScore, 0, 800),
-      generatedBy: plan.generatedBy === undefined ? "local" : readImportString(plan.generatedBy, 30),
-      createdAt: plan.createdAt === undefined ? "" : readImportString(plan.createdAt, 40),
-      title: plan.title === undefined ? "Personal 8-week plan" : readImportString(plan.title, 80),
-      summary: plan.summary === undefined ? "" : readImportString(plan.summary, 420),
-      focusAreas: focusAreas.map((area) => readImportString(area, 48)),
-      weeks,
-    };
+    if (!Array.isArray(plan.weeks) || plan.weeks.length < 4 || plan.weeks.length > 12) invalidImport();
+    const normalized = sanitizeStoredPlan(plan);
+    if (!normalized) invalidImport();
+    return normalized;
   }
 
   function validateImportedMockResult(value) {
@@ -3416,15 +3768,16 @@
       "completedAt",
       "answers",
     ]);
-    if (!Array.isArray(value.missedTopics) || value.missedTopics.length > 8) invalidImport();
-    if (!Array.isArray(value.wrongIndices) || value.wrongIndices.length > englishMockQuestions.length) invalidImport();
+    if (value.missedTopics !== undefined && (!Array.isArray(value.missedTopics) || value.missedTopics.length > 8)) invalidImport();
+    if (value.wrongIndices !== undefined &&
+      (!Array.isArray(value.wrongIndices) || value.wrongIndices.length > englishMockQuestions.length)) invalidImport();
     const result = {
       score: readImportNumber(value.score, 200, 800),
       rawCorrect: readImportInteger(value.rawCorrect, 0, englishMockQuestions.length),
       total: value.total === undefined ? englishMockQuestions.length : readImportInteger(value.total, 1, englishMockQuestions.length),
       domainStats: validateImportedDomainStats(value.domainStats, ["craft", "info", "conventions", "expression"]),
-      missedTopics: value.missedTopics.map((topic) => readImportString(topic, 60)),
-      wrongIndices: value.wrongIndices.map((idx) => readImportInteger(idx, 0, englishMockQuestions.length - 1)),
+      missedTopics: (value.missedTopics || []).map((topic) => readImportString(topic, 60)),
+      wrongIndices: (value.wrongIndices || []).map((idx) => readImportInteger(idx, 0, englishMockQuestions.length - 1)),
       completedAt: value.completedAt === undefined ? "" : readImportString(value.completedAt, 40),
     };
     if (value.answers !== undefined) {
@@ -3510,9 +3863,12 @@
     if (!isPlainObject(value)) invalidImport();
     assertRequiredKeys(value, ["date", "order", "index", "score", "answered", "selected"]);
     const length = dailyQuizQuestions.length;
-    if (!Array.isArray(value.order) || value.order.length !== length) invalidImport();
-    const order = value.order.map((idx) => readImportInteger(idx, 0, length - 1));
-    if (new Set(order).size !== length) invalidImport();
+    let order = null;
+    if (value.order !== null) {
+      if (!Array.isArray(value.order) || value.order.length !== length) invalidImport();
+      order = value.order.map((idx) => readImportInteger(idx, 0, length - 1));
+      if (new Set(order).size !== length) invalidImport();
+    }
     return {
       date: readImportDate(value.date),
       order,
@@ -3528,6 +3884,9 @@
     const allowedStudyKeys = [
       "tasks",
       "ieltsScore",
+      "ieltsScores",
+      "ieltsTargetBand",
+      "studyMinutes",
       "englishTarget",
       "englishMockResult",
       "englishMockProgress",
@@ -3558,6 +3917,27 @@
     }
     if (study.ieltsScore !== undefined) {
       normalized.ieltsScore = study.ieltsScore === null ? null : readImportNumber(study.ieltsScore, 0, 9);
+    }
+    if (study.ieltsScores !== undefined) {
+      if (!isPlainObject(study.ieltsScores)) invalidImport();
+      assertKnownKeys(study.ieltsScores, ["listening", "reading", "writing", "speaking", "overall"]);
+      normalized.ieltsScores = {};
+      ["listening", "reading", "writing", "speaking", "overall"].forEach((key) => {
+        if (study.ieltsScores[key] !== undefined) {
+          normalized.ieltsScores[key] = readImportNumber(study.ieltsScores[key], 0, 9);
+        }
+      });
+    }
+    if (study.ieltsTargetBand !== undefined) {
+      normalized.ieltsTargetBand = study.ieltsTargetBand === null ? null : readImportNumber(study.ieltsTargetBand, 0, 9);
+    }
+    if (study.studyMinutes !== undefined) {
+      if (!isPlainObject(study.studyMinutes)) invalidImport();
+      assertKnownKeys(study.studyMinutes, ["english", "math"]);
+      normalized.studyMinutes = {
+        english: readImportNumber(study.studyMinutes.english === undefined ? 90 : study.studyMinutes.english, 30, 240),
+        math: readImportNumber(study.studyMinutes.math === undefined ? 90 : study.studyMinutes.math, 30, 240),
+      };
     }
     if (study.englishTarget !== undefined) normalized.englishTarget = readImportNumber(study.englishTarget, 500, 800);
     if (study.englishMockResult !== undefined) {
