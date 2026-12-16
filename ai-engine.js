@@ -5,13 +5,13 @@
 
   const PROVIDER_MODELS = {
     gemini: [
-      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (Tavsiya etiladi)" },
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (Recommended)" },
       { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },
       { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
       { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
     ],
     openai: [
-      { id: "gpt-4o-mini", label: "GPT-4o mini (Tavsiya etiladi)" },
+      { id: "gpt-4o-mini", label: "GPT-4o mini (Recommended)" },
       { id: "gpt-4.1-mini", label: "GPT-4.1 mini" },
     ],
   };
@@ -113,11 +113,11 @@
       });
       if (!response.ok) {
         const errText = await response.text().catch(() => "");
-        throw new Error(`Gemini API xatosi (${response.status}): ${formatApiError(errText, "Noma’lum xato")}`);
+        throw new Error(`Gemini API error (${response.status}): ${formatApiError(errText, "Unknown error")}`);
       }
       const data = await response.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) throw new Error("Gemini bo‘sh javob qaytardi.");
+      if (!text) throw new Error("Gemini returned an empty response.");
       return text;
     }
 
@@ -135,7 +135,7 @@
           {
             role: "system",
             content:
-              "Siz tajribali Digital SAT repetitorisiz. Javoblarni o‘zbek tilida, aniq va amaliy yozing.",
+              "You are an experienced Digital SAT tutor. Write clear, practical answers in English.",
           },
           { role: "user", content: prompt },
         ],
@@ -143,11 +143,11 @@
     });
     if (!response.ok) {
       const errText = await response.text().catch(() => "");
-      throw new Error(`OpenAI API xatosi (${response.status}): ${formatApiError(errText, "Noma’lum xato")}`);
+      throw new Error(`OpenAI API error (${response.status}): ${formatApiError(errText, "Unknown error")}`);
     }
     const data = await response.json();
     const text = data?.choices?.[0]?.message?.content;
-    if (!text) throw new Error("OpenAI bo‘sh javob qaytardi.");
+    if (!text) throw new Error("OpenAI returned an empty response.");
     return text;
   }
 
@@ -163,7 +163,7 @@
 
   async function testConnection() {
     const reply = await callProviderRaw({
-      prompt: "Reply with exactly one short sentence in Uzbek confirming you are ready to help with SAT prep.",
+      prompt: "Reply with exactly one short sentence in English confirming you are ready to help with SAT prep.",
       expectJson: false,
     });
     return reply.trim().slice(0, 180);
@@ -183,7 +183,7 @@
         .slice(0, 4)
         .map((t) => ({ text: t.trim().slice(0, 120), done: false }));
       while (tasks.length < 4) {
-        const fbTask = fb.tasks[tasks.length] || { text: "Aralash SAT mashqi va xatolar tahlili", done: false };
+        const fbTask = fb.tasks[tasks.length] || { text: "Mixed SAT practice and mistake review", done: false };
         tasks.push({ text: fbTask.text, done: false });
       }
       safeWeeks.push({
@@ -234,42 +234,42 @@
 
       const levelName =
         currentScore < 540
-          ? "Foundation (Asosiy poydevor)"
+          ? "Foundation"
           : currentScore < 660
-            ? "Intermediate (O‘rta-yuqori o‘sish)"
-            : "Advanced (700+ strategiya)";
+            ? "Intermediate"
+            : "Advanced";
 
       const sourceLabel =
         source === "mock54"
-          ? "54 savolli Mock Test"
+          ? "54-question Mock Test"
           : `IELTS ${Number(ieltsScore || 6.5).toFixed(1)}`;
 
       const summary =
         source === "mock54"
-          ? `54 savolli SAT English Mock natijangiz (${currentScore}/800) asosida ${targetScore} ballga chiqish uchun ${weakest.join(" va ")} yo‘nalishlariga ustuvorlik berildi.`
-          : `IELTS ${Number(ieltsScore || 6.5).toFixed(1)} darajangiz taxminan ${currentScore}/800 SAT R&W balliga teng. Reja ${levelName} bosqichida ${targetScore} ballga chiqish uchun tuzildi.`;
+          ? `Based on your 54-question SAT English Mock score (${currentScore}/800), this plan prioritizes ${weakest.join(" and ")} to help you reach ${targetScore}.`
+          : `Your IELTS ${Number(ieltsScore || 6.5).toFixed(1)} is approximately equivalent to ${currentScore}/800 on SAT R&W. This ${levelName.toLowerCase()}-level plan is designed to help you reach ${targetScore}.`;
 
       const weekTemplates =
         currentScore < 560
           ? [
-              ["Gap tuzilishi va asosiy grammatika", "Subject-verb agreement va zamonlar asosini mustahkamlash", 6, "Conventions", ["Subject-verb agreement 25 ta mashq", "Tinish belgilari (vergul va nuqtali vergul) qoidalari", "Kuniga 15 ta SAT kontekst so‘zi", "10 ta qisqa matnda main idea topish"]],
-              ["Tinish belgilari va Boundaries", "Sentence boundaries xatolarini nolga tushirish", 6, "Conventions", ["Clause va phrase farqlash mashqi", "Colon, dash va semicolon testlari", "20 ta Words in Context savoli", "Xatolar daftariga 5 ta tahlil yozish"]],
-              ["Asosiy g‘oya va dalillar", "Information & Ideas savollarida matndan dalil topish", 7, "Information & Ideas", ["Central Ideas 20 ta savol", "Command of Evidence (Textual) mashqlari", "Qisqa ilmiy matnlar o‘qish (30 daq)", "So‘z boyligini takrorlash"]],
-              ["Words in Context va ohang", "Craft & Structure lug‘at savollarini tez yechish", 7, "Craft & Structure", ["25 ta Words in Context drill", "Matn maqsadi (Text Purpose) savollari", "Transitions asosiy bog‘lovchilari", "1-modul 27 savolli vaqtli mashq"]],
-              ["Transitions va Rhetorical Synthesis", "Expression of Ideas bo‘limidan maksimal ball olish", 7, "Expression of Ideas", ["Transitions 30 ta mashq", "Rhetorical Synthesis (Notes) texnikasi", "Grafik va jadvalli dalil savollari", "Xatolar daftarini qayta ishlash"]],
-              ["Cross-Text va Inference", "Ikki matnni solishtirish va mantiqiy xulosa chiqarish", 8, "Inference", ["15 ta Cross-Text Connections savoli", "20 ta Logical Completion (Inference)", "Qiyin modifier va parallelism testlari", "2-modul darajasidagi 27 savol"]],
-              ["To‘liq R&W Mock va Pacing", "54 savolda vaqt taqsimotini (32 daq/modul) barqarorlashtirish", 8, "Mock & Pacing", ["54 savolli to‘liq Mock Test #2", "Har bir xatoni AI/daftar bilan tahlil qilish", "Qiyin savollarni belgilab o‘tish taktikasi", "Zaif domen bo‘yicha 25 ta qo‘shimcha savol"]],
-              ["Yakuniy sayqal va 700+ taktika", "Oxirgi takrorlash va imtihon kuni ritmini ushlash", 6, "Final Review", ["Barcha saqlangan xatolarni qayta yechish", "Yengil 27 savolli isinish moduli", "Lug‘at kartochkalarini yakuniy ko‘rish", "Imtihon strategiyasi va dam olish rejasi"]],
+              ["Sentence structure and core grammar", "Build a solid foundation in subject-verb agreement and tenses", 6, "Conventions", ["25 subject-verb agreement drills", "Rules for punctuation (commas and semicolons)", "15 SAT context words per day", "Find the main idea in 10 short passages"]],
+              ["Punctuation and boundaries", "Reduce sentence-boundary errors to zero", 6, "Conventions", ["Practice distinguishing clauses and phrases", "Colon, dash, and semicolon drills", "20 Words in Context questions", "Write 5 analyses in the mistake log"]],
+              ["Central ideas and evidence", "Find textual evidence in Information & Ideas questions", 7, "Information & Ideas", ["20 Central Ideas questions", "Command of Evidence (Textual) drills", "Read short science passages (30 min)", "Review vocabulary"]],
+              ["Words in Context and tone", "Solve Craft & Structure vocabulary questions quickly", 7, "Craft & Structure", ["25 Words in Context drills", "Text Purpose questions", "Core transitions", "Timed 27-question Module 1 practice"]],
+              ["Transitions and rhetorical synthesis", "Maximize your Expression of Ideas score", 7, "Expression of Ideas", ["30 transition drills", "Rhetorical Synthesis (Notes) technique", "Graph and table evidence questions", "Review the mistake log"]],
+              ["Cross-text and inference", "Compare two passages and draw logical conclusions", 8, "Inference", ["15 Cross-Text Connections questions", "20 Logical Completion (Inference) questions", "Hard modifier and parallelism drills", "27 questions at Module 2 difficulty"]],
+              ["Full R&W mock and pacing", "Stabilize your timing across 54 questions (32 min/module)", 8, "Mock & Pacing", ["Full 54-question Mock Test #2", "Analyze every mistake with AI or your log", "Strategy for flagging difficult questions", "25 extra questions on your weakest domain"]],
+              ["Final polish and 700+ tactics", "Review and lock in your exam-day rhythm", 6, "Final Review", ["Redo every saved mistake", "Light 27-question warm-up module", "Final vocabulary card review", "Exam strategy and rest plan"]],
             ]
           : [
-              [`Zaif nuqta: ${weakest[0]}`, `${weakest[0]} bo‘yicha xato patternlarini aniqlash va bartaraf etish`, 6, weakest[0], [`${weakest[0]} bo‘yicha 30 ta maqsadli savol`, "Har bir noto‘g‘ri variant sababini yozish", "Yuqori chastotali akademik so‘zlar (25 ta)", "Vaqtli 15 daqiqalik mini-set"]],
-              ["Murakkab Boundaries & Form", "Standard English Conventions da 100% aniqlikka chiqish", 6, "Conventions", ["Non-restrictive clauses va em-dash mashqi", "Parallelism va verb form qiyin holatlari", "25 ta Conventions tezkor testi", "Xatolar daftarini yangilash"]],
-              ["Command of Evidence & Data", "Ilmiy gipoteza va grafik savollarini xatosiz yechish", 7, "Information & Ideas", ["Quantitative evidence (grafik/jadval) 20 savol", "Support/Weaken hypothesis savollari", "Inference mantiqiy tuzoqlarini tahlil qilish", "20 ta Words in Context (hard)"]],
-              ["Craft, Purpose & Dual Texts", "Matn tuzilishi va ikki muallif pozitsiyasini solishtirish", 7, "Craft & Structure", ["Text Structure & Purpose 20 ta savol", "Cross-Text Connections 15 ta savol", "Kontekstda nozik ma’no farqlari", "27 savolli vaqtli modul (30 daqiqada)"]],
-              [`${weakest[1] || "Expression of Ideas"} chuqurlashtirish`, "Transitions va Rhetorical Synthesis tezligini oshirish", 7, weakest[1] || "Expression", ["Rhetorical Synthesis 25 ta tezkor mashq", "Transitions qiyin juftliklari", "Uzoq abzaslarda kalit gapni ajratish", "Xatolar tahlili sessiyasi"]],
-              ["Hard Module 2 simulyatsiyasi", "Digital SAT 2-modulining yuqori qiyinlikdagi savollariga moslashish", 8, "Hard Module 2", ["Hard-level 27 savolli modul yechish", "Har savolga o‘rtacha 65 soniya ritm", "Chalg‘ituvchi (trap) variantlarni eliminatsiya qilish", "Top 10 takroriy xato ustida ishlash"]],
-              ["54 savolli nazorat Mock Test", "Real sharoitda 64 daqiqalik to‘liq R&W sinovi", 8, "Full Mock", ["54 savolli Mock Testni qayta topshirish", "Domenlar bo‘yicha o‘sishni tekshirish", "Qolgan 20% zaif mavzularga sprint", "Lug‘at va grammatika chek-listi"]],
-              [`${targetScore}+ yakuniy tayyorgarlik`, "Aniqlikni saqlash va imtihon kuni ishonchini mustahkamlash", 5, "Exam Ready", ["Xatolar daftaridagi barcha yozuvlarni yechish", "1 ta yengil 27 savolli modul", "Vaqt va stress boshqaruvi mashqi", "Imtihondan oldingi yakuniy ko‘rik"]],
+              [`Weak spot: ${weakest[0]}`, `Identify and eliminate error patterns in ${weakest[0]}`, 6, weakest[0], [`30 targeted questions on ${weakest[0]}`, "Write down why each wrong choice is wrong", "High-frequency academic words (25)", "Timed 15-minute mini-set"]],
+              ["Complex boundaries and form", "Reach 100% accuracy in Standard English Conventions", 6, "Conventions", ["Non-restrictive clauses and em-dash drills", "Hard parallelism and verb-form cases", "25 quick Conventions questions", "Update the mistake log"]],
+              ["Command of evidence and data", "Solve science-hypothesis and graph questions accurately", 7, "Information & Ideas", ["20 quantitative evidence (graph/table) questions", "Support/Weaken hypothesis questions", "Analyze inference traps", "20 hard Words in Context questions"]],
+              ["Craft, purpose, and dual texts", "Compare passage structure and two authors' positions", 7, "Craft & Structure", ["20 Text Structure & Purpose questions", "15 Cross-Text Connections questions", "Subtle meaning differences in context", "Timed 27-question module (30 minutes)"]],
+              [`${weakest[1] || "Expression of Ideas"} deep dive`, "Increase speed on transitions and rhetorical synthesis", 7, weakest[1] || "Expression", ["25 quick Rhetorical Synthesis drills", "Hard transition pairs", "Identify key sentences in long paragraphs", "Mistake analysis session"]],
+              ["Hard Module 2 simulation", "Adapt to the hardest questions in Digital SAT Module 2", 8, "Hard Module 2", ["Complete a hard 27-question module", "Average 65 seconds per question", "Eliminate trap answer choices", "Work on your top 10 repeated mistakes"]],
+              ["54-question control mock", "Complete a full 64-minute R&W test under real conditions", 8, "Full Mock", ["Retake the 54-question Mock Test", "Check growth by domain", "Sprint on the remaining 20% weak topics", "Vocabulary and grammar checklist"]],
+              [`${targetScore}+ final preparation`, "Maintain accuracy and build exam-day confidence", 5, "Exam Ready", ["Redo every entry in the mistake log", "One light 27-question module", "Timing and stress-management practice", "Final review before the exam"]],
             ];
 
       return {
@@ -280,9 +280,9 @@
         targetScore,
         generatedBy: "local",
         createdAt: new Date().toISOString(),
-        title: `SAT English ${levelName}`,
+        title: `SAT English ${levelName} Plan`,
         summary,
-        focusAreas: [...weakest, "Pacing (32 daq/modul)", "Elimination"],
+        focusAreas: [...weakest, "Pacing (32 min/module)", "Elimination"],
         weeks: weekTemplates.map(([title, goal, hours, focus, tasks], index) => ({
           week: index + 1,
           title,
@@ -298,8 +298,8 @@
     const mathLabels = {
       algebra: "Algebra",
       advanced: "Advanced Math",
-      data: "Problem-Solving & Data",
-      geometry: "Geometry & Trig",
+      data: "Problem-Solving & Data Analysis",
+      geometry: "Geometry & Trigonometry",
     };
     const sortedMath = Object.entries(domainStats).sort((a, b) => a[1] - b[1]);
     const weakMath = sortedMath.length
@@ -307,14 +307,14 @@
       : ["Algebra", "Advanced Math"];
 
     const mathWeeks = [
-      ["Chiziqli tenglamalar va sistemalar", "Algebra asosida tezlik va ishora xatolarini yo‘qotish", 6, "Algebra", ["25 ta linear equations va systems mashqi", "Slope va parallel/perpendikulyar chiziqlar", "Desmos da sistema yechish usullari", "Xatolar daftariga 5 ta misol yozish"]],
-      ["Tengsizliklar va matnli masalalar", "So‘zli masalalarni tenglamaga aylantirish mahorati", 6, "Algebra", ["20 ta word problems (cost/rate) mashqi", "Absolute value va inequalities testlari", "Desmos grafik tekshiruv mashqi", "15 daqiqalik tezkor algebra testi"]],
-      ["Kvadrat funksiyalar va Parabola", "Advanced Math ning eng ko‘p uchraydigan mavzularini egallash", 7, "Advanced Math", ["Vertex, standard va factored shakllar", "Diskriminant va ildizlar yig‘indisi/ko‘paytmasi", "25 ta quadratic equations mashqi", "Xato qilingan misollarni qayta yechish"]],
-      ["Ko‘rsatkichli va Ratsional ifodalar", "Darajalar, ildizlar va funksiyalarni soddalashtirish", 7, "Advanced Math", ["Exponent rules 20 ta misol", "Exponential growth/decay masalalari", "Function transformations mashqi", "22 savolli 1-modul simulyatsiyasi"]],
-      ["Foizlar, Nisbatlar va Statistika", "Problem-Solving & Data Analysis da xatosiz natija", 6, "Data Analysis", ["Foiz o‘zgarishi (percent change) 20 ta masala", "Mean, median, standard deviation tahlili", "Ehtimollik va ikki tomonlama jadvallar", "Scatterplot va line of best fit mashqlari"]],
-      ["Geometriya va Trigonometriya", "Burchaklar, uchburchaklar, aylana va sin/cos", 7, "Geometry & Trig", ["Pifagor va maxsus uchburchaklar (30-60-90)", "Aylana tenglamasi va yoy uzunligi", "sin/cos/tan va radian-gradus o‘girish", "20 ta aralash geometriya testi"]],
-      [`Zaif mavzular sprinti: ${weakMath[0]}`, `${weakMath.join(" va ")} bo‘yicha ballni ko‘tarish`, 8, weakMath[0], [`${weakMath[0]} bo‘yicha 30 ta qiyin savol`, `${weakMath[1] || "Advanced Math"} bo‘yicha 20 ta savol`, "Desmos shortcut larini tezlikda qo‘llash", "To‘liq 22+22 savolli Math vaqtli test"]],
-      [`${targetScore}+ Yakuniy Math tayyorgarlik`, "Vaqt boshqaruvi va diqqat xatolarini bartaraf etish", 6, "Exam Ready", ["Barcha xato daftaridagi Math savollarni yechish", "Yakuniy 44 savolli SAT Math Mock testini qayta topshirish", "Formula va Desmos chek-listini ko‘rish", "Imtihon kuni ritmini rejalashtirish"]],
+      ["Linear equations and systems", "Eliminate speed and sign errors in Algebra", 6, "Algebra", ["25 linear equations and systems drills", "Slope and parallel/perpendicular lines", "Solving systems with Desmos", "Write 5 examples in the mistake log"]],
+      ["Inequalities and word problems", "Translate word problems into equations with confidence", 6, "Algebra", ["20 word problems (cost/rate)", "Absolute value and inequalities drills", "Desmos graph-checking practice", "15-minute algebra speed test"]],
+      ["Quadratic functions and parabolas", "Master the most common Advanced Math topics", 7, "Advanced Math", ["Vertex, standard, and factored forms", "Discriminant and sum/product of roots", "25 quadratic equation drills", "Redo questions you missed"]],
+      ["Exponential and rational expressions", "Simplify exponents, roots, and functions", 7, "Advanced Math", ["20 exponent-rule examples", "Exponential growth/decay problems", "Function transformation drills", "22-question Module 1 simulation"]],
+      ["Percents, ratios, and statistics", "Aim for error-free Problem-Solving & Data Analysis", 6, "Data Analysis", ["20 percent-change problems", "Mean, median, and standard deviation analysis", "Probability and two-way tables", "Scatterplot and line-of-best-fit drills"]],
+      ["Geometry and trigonometry", "Angles, triangles, circles, and sin/cos", 7, "Geometry & Trig", ["Pythagorean theorem and special right triangles (30-60-90)", "Circle equations and arc length", "sin/cos/tan and radians/degrees conversion", "20 mixed geometry questions"]],
+      [`Weak-topic sprint: ${weakMath[0]}`, `Raise your score in ${weakMath.join(" and ")}`, 8, weakMath[0], [`30 hard questions on ${weakMath[0]}`, `20 questions on ${weakMath[1] || "Advanced Math"}`, "Apply Desmos shortcuts quickly", "Full timed 22+22 Math test"]],
+      [`${targetScore}+ final Math preparation`, "Manage time and eliminate careless errors", 6, "Exam Ready", ["Redo all Math questions in the mistake log", "Retake the final 44-question SAT Math Mock", "Review the formula and Desmos checklist", "Plan your exam-day rhythm"]],
     ];
 
     return {
@@ -325,9 +325,9 @@
       targetScore,
       generatedBy: "local",
       createdAt: new Date().toISOString(),
-      title: "SAT Math 8 haftalik reja",
-      summary: `SAT Math Mock natijangiz (${currentScore}/800) asosida ${targetScore} ballga chiqish uchun ${weakMath.join(" va ")} yo‘nalishlari va Desmos strategiyasi birinchi o‘ringa qo‘yildi.`,
-      focusAreas: [...weakMath, "Desmos Strategiya", "No-careless errors"],
+      title: "SAT Math 8-Week Plan",
+      summary: `Based on your SAT Math Mock score (${currentScore}/800), this plan prioritizes ${weakMath.join(" and ")} and Desmos strategy to help you reach ${targetScore}.`,
+      focusAreas: [...weakMath, "Desmos Strategy", "Careless-error control"],
       weeks: mathWeeks.map(([title, goal, hours, focus, tasks], index) => ({
         week: index + 1,
         title,
@@ -350,33 +350,33 @@
       .join(", ");
     const missedText = (params.missedTopics || []).slice(0, 8).join("; ");
 
-    const prompt = `Sen professional Digital SAT tayyorgarlik mentorisan. Quyidagi talaba ma'lumotlari asosida o‘zbek tilida shaxsiy 8 haftalik SAT ${params.section === "english" ? "Reading & Writing" : "Math"} o‘quv rejasini (roadmap) tuzib ber.
+    const prompt = `You are an expert Digital SAT prep mentor. Using the student data below, create a personalized 8-week SAT ${params.section === "english" ? "Reading & Writing" : "Math"} study roadmap in English.
 
-Ma'lumotlar:
-- Bo‘lim: ${params.section === "english" ? "SAT English (Reading & Writing)" : "SAT Math"}
-- Manba: ${params.source === "ielts" ? `IELTS ${params.ieltsScore}` : params.source === "mock54" ? "54 savolli English Mock Test" : params.source === "math_mock" ? "44 savolli SAT Math Mock Test" : "Math diagnostika testi"}
-- Joriy taxminiy ball: ${params.currentScore} / 800
-- Maqsad ball: ${params.targetScore} / 800
-${domainText ? `- Domenlar natijasi: ${domainText}` : ""}
-${missedText ? `- Xato qilingan mavzular: ${missedText}` : ""}
+Student data:
+- Section: ${params.section === "english" ? "SAT English (Reading & Writing)" : "SAT Math"}
+- Source: ${params.source === "ielts" ? `IELTS ${params.ieltsScore}` : params.source === "mock54" ? "54-question English Mock Test" : params.source === "math_mock" ? "44-question SAT Math Mock Test" : "Math diagnostic test"}
+- Current estimated score: ${params.currentScore} / 800
+- Target score: ${params.targetScore} / 800
+${domainText ? `- Domain results: ${domainText}` : ""}
+${missedText ? `- Missed topics: ${missedText}` : ""}
 
-Faqat quyidagi JSON formatida javob qaytar (ortiqcha matnsiz):
+Respond only in the following JSON format (no extra text):
 {
-  "title": "Qisqa reja sarlavhasi",
-  "summary": "2-3 jumlada talaba darajasi tahlili va strategiya (o‘zbek tilida)",
-  "focusAreas": ["Mavzu 1", "Mavzu 2", "Mavzu 3", "Mavzu 4"],
+  "title": "Short plan title",
+  "summary": "2-3 sentences analyzing the student's level and strategy (in English)",
+  "focusAreas": ["Topic 1", "Topic 2", "Topic 3", "Topic 4"],
   "weeks": [
     {
       "week": 1,
-      "title": "1-hafta sarlavhasi",
-      "goal": "Hafta maqsadi",
+      "title": "Week 1 title",
+      "goal": "Weekly goal",
       "hours": 6,
-      "focus": "Asosiy domen",
-      "tasks": ["Aniq vazifa 1", "Aniq vazifa 2", "Aniq vazifa 3", "Aniq vazifa 4"]
+      "focus": "Primary domain",
+      "tasks": ["Specific task 1", "Specific task 2", "Specific task 3", "Specific task 4"]
     }
   ]
 }
-Muhim: "weeks" massivida aniq 8 ta hafta (week 1 dan 8 gacha) va har bir haftada aniq 4 ta amaliy vazifa bo‘lsin.`;
+Important: The "weeks" array must contain exactly 8 weeks (week 1 through 8), and each week must have exactly 4 practical tasks.`;
 
     try {
       const text = await callProviderRaw({ prompt, expectJson: true });
@@ -397,7 +397,7 @@ Muhim: "weeks" massivida aniq 8 ta hafta (week 1 dan 8 gacha) va har bir haftada
     if (!wrongQuestions.length) {
       return {
         usedAI: false,
-        text: "Ajoyib! Ushbu testda barcha savollarga to‘g‘ri javob berdingiz. Endi vaqtni qisqartirish va qiyinroq modullarga o‘tish tavsiya etiladi.",
+        text: "Excellent! You answered every question correctly. Now focus on reducing your time and moving on to harder modules.",
       };
     }
 
@@ -407,28 +407,28 @@ Muhim: "weeks" massivida aniq 8 ta hafta (week 1 dan 8 gacha) va har bir haftada
     });
     const topWeak = Object.entries(domainCounts)
       .sort((a, b) => b[1] - a[1])
-      .map(([d, c]) => `${d} (${c} ta xato)`)
+      .map(([d, c]) => `${d} (${c} mistake${c === 1 ? "" : "s"})`)
       .join(", ");
 
-    const localSummary = `Jami ${wrongQuestions.length} ta xato aniqlandi. Eng ko‘p xatolar: ${topWeak}. Har bir xato savolning izohini o‘qib, xato sababini "Xatolar daftari"ga yozing va shu domen bo‘yicha 15–20 ta maqsadli savol ishlang.`;
+    const localSummary = `A total of ${wrongQuestions.length} mistake${wrongQuestions.length === 1 ? "" : "s"} found. The most frequent errors were in: ${topWeak}. Read the explanation for each missed question, record the cause in your mistake log, and complete 15–20 targeted questions in that domain.`;
 
     if (!hasApiKey()) {
       return { usedAI: false, text: localSummary, reason: "NO_KEY" };
     }
 
     const sampleWrong = wrongQuestions.slice(0, 10).map((q, idx) =>
-      `${idx + 1}. [${q.domain}] Savol: ${q.text.slice(0, 120)} | Talaba javobi: ${q.userChoice} | To‘g‘ri javob: ${q.correctChoice}`
+      `${idx + 1}. [${q.domain}] Question: ${q.text.slice(0, 120)} | Student answer: ${q.userChoice} | Correct answer: ${q.correctChoice}`
     ).join("\n");
 
-    const prompt = `Talaba SAT ${section === "english" ? "English (54 savolli Mock)" : "Math (44 savolli SAT Math Mock)"} testidan ${score}/800 ball oldi.
-Domen natijalari: ${JSON.stringify(domainStats)}
-Xato qilingan savollar (namuna):
+    const prompt = `A student scored ${score}/800 on the SAT ${section === "english" ? "English (54-question Mock)" : "Math (44-question SAT Math Mock)"} test.
+Domain results: ${JSON.stringify(domainStats)}
+Missed questions (sample):
 ${sampleWrong}
 
-O‘zbek tilida 4-5 ta qisqa, aniq punkt bilan:
-1) Asosiy xato patterni nimada ekanini,
-2) Qaysi mavzularni birinchi navbatda tuzatish kerakligini,
-3) Keyingi mashqda qanday texnika qo‘llash kerakligini tushuntirib ber.`;
+In English, give 4-5 short, specific bullet points:
+1) the main error pattern,
+2) which topics to fix first,
+3) what technique to use in the next practice session.`;
 
     try {
       const text = await callProviderRaw({ prompt, expectJson: false });

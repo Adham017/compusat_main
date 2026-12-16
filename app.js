@@ -4,16 +4,16 @@
   const STUDY_STORAGE_KEY = "compusat_study";
 
   const viewMeta = {
-    dashboard: ["Bugungi fokus", "Dashboard"],
-    roadmap: ["8 haftalik AI safar", "Roadmap"],
-    math: ["44 savolli SAT Math sinovi", "Math Mock"],
-    "english-mock": ["54 savolli R&W sinovi", "English Mock"],
-    skills: ["IELTS & SAT R&W", "Ko‘nikmalar"],
-    mistakes: ["Xatolardan o‘rganish", "Xatolar daftari"],
-    quiz: ["5 daqiqalik mashq", "Kunlik quiz"],
-    vocabulary: ["So‘z boyligi", "Lug‘at"],
-    progress: ["Oxirgi 30 kun", "Progress"],
-    profile: ["Hisob, AI va maqsadlar", "Profil"],
+    dashboard: ["Today\u2019s focus", "Dashboard"],
+    roadmap: ["8-week AI journey", "Roadmap"],
+    math: ["44-question SAT Math test", "Math Mock"],
+    "english-mock": ["54-question R&W test", "English Mock"],
+    skills: ["IELTS & SAT R&W", "Skills"],
+    mistakes: ["Learn from mistakes", "Mistake log"],
+    quiz: ["5-minute practice", "Daily quiz"],
+    vocabulary: ["Build your word bank", "Vocabulary"],
+    progress: ["Last 30 days", "Progress"],
+    profile: ["Account, AI, and goals", "Profile"],
   };
 
   const MAP_NODE_COORDS = [
@@ -134,18 +134,18 @@
       {
         id: "m-1",
         tag: "Transitions",
-        title: "“However” va “therefore” vazifasi",
-        note: "Qarama-qarshilik o‘rniga natija bog‘lovchisini tanlaganman.",
+        title: "The roles of “however” and “therefore”",
+        note: "I chose a result connector instead of a contrast one.",
         section: "R&W",
-        date: "Namuna",
+        date: "Sample",
       },
       {
         id: "m-2",
         tag: "Linear equations",
-        title: "Manfiy ishorani yo‘qotish",
-        note: "Tenglamaning ikki tomonini −2 ga bo‘lishda ishorani tekshirish kerak.",
+        title: "Losing a negative sign",
+        note: "When dividing both sides of an equation by −2, double-check the sign.",
         section: "Math",
-        date: "Namuna",
+        date: "Sample",
       },
     ];
   }
@@ -259,7 +259,7 @@
       return {
         ...week,
         week: Number.isFinite(Number(week.week)) ? Number(week.week) : index + 1,
-        title: stringValue(week.title, 80) || `${index + 1}-hafta`,
+        title: stringValue(week.title, 80) || `Week ${index + 1}`,
         goal: stringValue(week.goal, 200),
         hours: Math.max(1, Math.min(24, Number(week.hours) || 6)),
         focus: stringValue(week.focus, 48) || "SAT",
@@ -269,7 +269,7 @@
     if (!weeks.length) return null;
     return {
       ...plan,
-      title: stringValue(plan.title, 80) || "Shaxsiy 8 haftalik reja",
+      title: stringValue(plan.title, 80) || "Personal 8-week plan",
       summary: stringValue(plan.summary, 420),
       focusAreas: Array.isArray(plan.focusAreas)
         ? plan.focusAreas.filter((area) => typeof area === "string").slice(0, 8).map((area) => area.slice(0, 48))
@@ -302,8 +302,8 @@
         .filter((item) => isPlainObject(item) && typeof item.word === "string" && item.word.trim())
         .map((item) => ({
           word: stringValue(item.word, 40),
-          pron: stringValue(item.pron, 80) || "shaxsiy so‘z",
-          meaning: stringValue(item.meaning, 80) || "Shaxsiy lug‘at so‘zi",
+          pron: stringValue(item.pron, 80) || "custom word",
+          meaning: stringValue(item.meaning, 80) || "Custom vocabulary word",
           example: stringValue(item.example, 240),
         }))
       : [];
@@ -406,7 +406,7 @@
     const rw = getEstimatedRWScore(data) ?? 500;
     const math = typeof data.mathScore === "number" ? data.mathScore : 500;
     const total = rw + math;
-    const label = new Intl.DateTimeFormat("uz-UZ", { day: "numeric", month: "short" }).format(new Date());
+    const label = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short" }).format(new Date());
     const history = [...(data.scoreHistory || [])];
     const last = history[history.length - 1];
     if (last && last.total === total && last.rw === rw && last.math === math) {
@@ -439,7 +439,7 @@
         const next = current === "dark" ? "light" : "dark";
         document.documentElement.dataset.theme = next;
         localStorage.setItem("compusat_theme", next);
-        showToast(next === "dark" ? "Tungi mavzu yoqildi" : "Yorug‘ mavzu yoqildi");
+        showToast(next === "dark" ? "Dark theme enabled" : "Light theme enabled");
       });
     });
   }
@@ -549,14 +549,14 @@
           item.hidden = !signup;
         });
         $("#auth-form-title").textContent = signup
-          ? "Shaxsiy profilingizni yarating"
-          : "Davom etish uchun kiring";
+          ? "Create your personal profile"
+          : "Sign in to continue";
         $("#auth-form-copy").textContent = signup
-          ? "Rejangiz shu qurilmada xavfsiz saqlanadi."
-          : "Rejangiz va natijalaringiz shu qurilmada kutmoqda.";
-        $(".auth-submit").textContent = signup ? "Profil yaratish" : "Kirish";
+          ? "Your plan is stored safely on this device."
+          : "Your plan and results are waiting on this device.";
+        $(".auth-submit").textContent = signup ? "Create profile" : "Log in";
         if (googleLabel) {
-          googleLabel.textContent = signup ? "Google bilan ro‘yxatdan o‘tish" : "Google bilan davom etish";
+          googleLabel.textContent = signup ? "Sign up with Google" : "Continue with Google";
         }
         $("#auth-password").autocomplete = signup ? "new-password" : "current-password";
         clearAuthErrors();
@@ -576,7 +576,7 @@
       const clientId = googleClientId();
       if (!clientId) {
         $("#auth-status").textContent =
-          "Google orqali kirish hozircha sozlanmagan. Google OAuth Client ID qo‘shilishi kerak.";
+          "Google sign-in is not configured yet. A Google OAuth Client ID is required.";
         return;
       }
       const redirectUri = `${window.location.origin}${window.location.pathname}`;
@@ -596,7 +596,7 @@
         "popup=yes,width=520,height=680",
       );
       if (!googlePopup) {
-        $("#auth-status").textContent = "Brauzer popup oynasini blokladi. Iltimos, ruxsat bering.";
+        $("#auth-status").textContent = "The browser blocked the popup window. Please allow popups.";
         return;
       }
       if (googlePoll) window.clearInterval(googlePoll);
@@ -604,7 +604,7 @@
         if (!googlePopup || !googlePopup.closed) return;
         stopGooglePolling();
         if (!$("#auth-status").textContent) {
-          $("#auth-status").textContent = "Google oynasi yopildi.";
+          $("#auth-status").textContent = "The Google window was closed.";
         }
       }, 700);
     });
@@ -615,14 +615,14 @@
       if (!data || data.type !== GOOGLE_AUTH_MESSAGE) return;
       stopGooglePolling();
       if (data.state && googleState && data.state !== googleState) {
-        $("#auth-status").textContent = "Google javobi mos kelmadi. Qayta urinib ko‘ring.";
+        $("#auth-status").textContent = "The Google response did not match. Please try again.";
         return;
       }
       if (data.error) {
         $("#auth-status").textContent =
           data.error === "access_denied"
-            ? "Google orqali kirish bekor qilindi."
-            : "Google orqali kirishda xato yuz berdi.";
+            ? "Google sign-in was cancelled."
+            : "An error occurred during Google sign-in.";
         return;
       }
       const payload = decodeGoogleCredential(data.credential);
@@ -636,11 +636,11 @@
         payload.aud !== clientId ||
         Number(payload.exp) * 1000 < Date.now()
       ) {
-        $("#auth-status").textContent = "Google tokenini tekshirib bo‘lmadi. Qayta urinib ko‘ring.";
+        $("#auth-status").textContent = "Could not verify the Google token. Please try again.";
         return;
       }
       if (payload.email_verified === false || payload.email_verified === "false") {
-        $("#auth-status").textContent = "Google email manzili tasdiqlanmagan.";
+        $("#auth-status").textContent = "Your Google email address is not verified.";
         return;
       }
       try {
@@ -649,11 +649,11 @@
           email: payload.email,
           googleSub: payload.sub,
         });
-        $("#auth-status").textContent = "Muvaffaqiyatli. Rejangiz ochilmoqda…";
+        $("#auth-status").textContent = "Success. Opening your plan…";
         window.setTimeout(() => enterApp(profile, true), 500);
       } catch (error) {
         $("#auth-status").textContent =
-          error instanceof Error ? error.message : "Google orqali kirishda xato yuz berdi.";
+          error instanceof Error ? error.message : "An error occurred during Google sign-in.";
       }
     });
 
@@ -663,7 +663,7 @@
         if (!input) return;
         const showing = input.type === "text";
         input.type = showing ? "password" : "text";
-        button.setAttribute("aria-label", showing ? "Parolni ko‘rsatish" : "Parolni yashirish");
+        button.setAttribute("aria-label", showing ? "Show password" : "Hide password");
         const useEl = $("use", button);
         if (useEl) useEl.setAttribute("href", showing ? "#i-eye" : "#i-eye-off");
       });
@@ -692,18 +692,18 @@
 
       const submit = $(".auth-submit");
       submit.disabled = true;
-      submit.textContent = mode === "signup" ? "Profil yaratilmoqda…" : "Tekshirilmoqda…";
+      submit.textContent = mode === "signup" ? "Creating profile…" : "Checking…";
       try {
         const profile = mode === "signup"
           ? await window.CompuAuth.signUp(values)
           : await window.CompuAuth.logIn(values);
-        $("#auth-status").textContent = "Muvaffaqiyatli. Rejangiz ochilmoqda…";
+        $("#auth-status").textContent = "Success. Opening your plan…";
         window.setTimeout(() => enterApp(profile, true), 650);
       } catch (error) {
-        $("#auth-status").textContent = error instanceof Error ? error.message : "Kirishda xato yuz berdi.";
+        $("#auth-status").textContent = error instanceof Error ? error.message : "An error occurred while signing in.";
       } finally {
         submit.disabled = false;
-        submit.textContent = mode === "signup" ? "Profil yaratish" : "Kirish";
+        submit.textContent = mode === "signup" ? "Create profile" : "Log in";
       }
     });
 
@@ -717,19 +717,19 @@
     let valid = true;
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (mode === "signup" && values.name.length < 2) {
-      setFieldError("name-error", "Ism kamida 2 ta belgidan iborat bo‘lsin.");
+      setFieldError("name-error", "Your name must be at least 2 characters long.");
       valid = false;
     }
     if (!emailPattern.test(values.email) || values.email.length > 120) {
-      setFieldError("email-error", "To‘g‘ri email manzilini kiriting.");
+      setFieldError("email-error", "Enter a valid email address.");
       valid = false;
     }
     if (values.password.length < 8 || values.password.length > 128) {
-      setFieldError("password-error", "Parol 8–128 ta belgidan iborat bo‘lsin.");
+      setFieldError("password-error", "Password must be 8–128 characters long.");
       valid = false;
     }
     if (mode === "signup" && values.password !== values.confirm) {
-      setFieldError("confirm-error", "Parollar bir xil emas.");
+      setFieldError("confirm-error", "Passwords do not match.");
       valid = false;
     }
     return valid;
@@ -776,12 +776,12 @@
   }
 
   function setProfile(profile) {
-    const name = safeStoredString(profile.name, 60) || "Mehmon";
+    const name = safeStoredString(profile.name, 60) || "Guest";
     const email = safeStoredString(profile.email, 120);
     const initial = (name.charAt(0) || "M").toUpperCase();
-    $("#greeting-name").textContent = `Salom, ${name}`;
+    $("#greeting-name").textContent = `Hello, ${name}`;
     $("#profile-name").textContent = name;
-    $("#profile-email").textContent = email || "Mahalliy mehmon profili";
+    $("#profile-email").textContent = email || "Local guest profile";
     $("#avatar-initial").textContent = initial;
     $("#profile-initial").textContent = initial;
   }
@@ -961,10 +961,10 @@
         digitsWrap.append(span);
       });
       const unit = document.createElement("small");
-      unit.textContent = "kun";
+      unit.textContent = "days";
       digitsWrap.append(unit);
-      digitsWrap.setAttribute("aria-label", `Testgacha ${daysLeft} kun`);
-      $("#countdown-date-label").textContent = `${new Intl.DateTimeFormat("uz-UZ", {
+      digitsWrap.setAttribute("aria-label", `${daysLeft} days until the test`);
+      $("#countdown-date-label").textContent = `${new Intl.DateTimeFormat("en-US", {
         day: "numeric",
         month: "long",
         year: "numeric",
@@ -1001,14 +1001,14 @@
     }
     $("#overall-progress-sub").textContent =
       data.roadmaps.english || data.roadmaps.math
-        ? `${doneTasks} / ${totalTasks} ta roadmap vazifasi bajarildi`
-        : "Roadmap yaratilgach avtomatik hisoblanadi";
+        ? `${doneTasks} / ${totalTasks} roadmap tasks completed`
+        : "Calculated automatically once a roadmap is created";
 
     // 3. Streak & Heatmap
     const streak = computeStreak(data.activeDays);
     $("#streak-days").dataset.count = String(streak);
     $("#streak-days").textContent = String(streak);
-    $("#best-streak-label").textContent = `Faol kunlar: ${data.activeDays.length} kun`;
+    $("#best-streak-label").textContent = `Active days: ${data.activeDays.length}`;
     renderHeatmap(data.activeDays);
 
     // 4. Dashboard tasks synced with active roadmap's current week
@@ -1029,7 +1029,7 @@
     $("#math-benchmark").textContent = String(math ?? 500);
     const diff = total - data.examTarget;
     $("#score-delta").textContent =
-      rw === null && math === null ? "Diagnostika kutilmoqda" : diff >= 0 ? "Maqsad bajarildi!" : `Maqsadga ${Math.abs(diff)} ball`;
+      rw === null && math === null ? "Diagnostic pending" : diff >= 0 ? "Goal reached!" : `${Math.abs(diff)} points to goal`;
 
     // 6. Trend charts
     renderTrendCharts(data);
@@ -1071,7 +1071,7 @@
       container.append(cell);
       cursor.setDate(cursor.getDate() + 1);
     }
-    $("#active-days-label").textContent = `Bu oy ${activeDays.length} faol kun`;
+    $("#active-days-label").textContent = `${activeDays.length} active days this month`;
   }
 
   function renderDashboardTasks(data) {
@@ -1099,7 +1099,7 @@
             refreshDashboardAndProgress();
             renderRoadmapView();
             if (targetPlan.weeks[activeWeek.week - 1].tasks.every((t) => t.done)) {
-              showToast(`${activeWeek.week}-hafta vazifalari yakunlandi!`);
+              showToast(`Week ${activeWeek.week} tasks complete!`);
               burstConfetti();
             }
           }
@@ -1108,7 +1108,7 @@
         const title = document.createElement("b");
         title.textContent = task.text;
         const meta = document.createElement("small");
-        meta.textContent = `${activeWeek.week}-hafta`;
+        meta.textContent = `Week ${activeWeek.week}`;
         label.append(input, box, title, meta);
         list.append(label);
       });
@@ -1118,9 +1118,9 @@
     }
 
     const fallbackTasks = [
-      ["IELTS yoki 54 savolli Mock topshiring", "English"],
-      ["44 savolli SAT Math Mock testini yeching", "Math"],
-      ["Profilga AI kalitini kiriting", "AI"],
+      ["Take the IELTS check or the 54-question Mock Test", "English"],
+      ["Complete the 44-question SAT Math Mock test", "Math"],
+      ["Add your AI key in Profile", "AI"],
     ];
     fallbackTasks.forEach(([text, tag], idx) => {
       const checked = Boolean(data.tasks[idx]);
@@ -1138,7 +1138,7 @@
         const done = tasks.slice(0, 3).filter(Boolean).length;
         $("#task-ratio").textContent = `${done} / 3`;
         if (done === 3) {
-          showToast("Bugungi barcha vazifalar bajarildi");
+          showToast("All of today\u2019s tasks are complete");
           burstConfetti();
         }
       });
@@ -1157,7 +1157,7 @@
   function renderTrendCharts(data) {
     const history = data.scoreHistory && data.scoreHistory.length
       ? data.scoreHistory
-      : [{ label: "Boshlang‘ich", total: (getEstimatedRWScore(data) ?? 500) + (data.mathScore ?? 500) }];
+      : [{ label: "Start", total: (getEstimatedRWScore(data) ?? 500) + (data.mathScore ?? 500) }];
     const points = history.length === 1 ? [history[0], history[0]] : history;
 
     const plotInto = (lineEl, areaEl, dotEl, width, height, padX, padTop, padBottom) => {
@@ -1185,7 +1185,7 @@
 
     plotInto($("#dash-trend-line"), $("#dash-trend-area"), $("#dash-trend-dot"), 440, 120, 10, 16, 20);
     plotInto($("#progress-trend-line"), $("#progress-trend-area"), null, 720, 260, 30, 35, 30);
-    $("#trend-span-label").textContent = `${history.length} ta qayd`;
+    $("#trend-span-label").textContent = `${history.length} ${history.length === 1 ? "entry" : "entries"}`;
   }
 
   function animateCounters() {
@@ -1209,7 +1209,7 @@
   }
 
   function updateDate() {
-    $("#today-label").textContent = new Intl.DateTimeFormat("uz-UZ", {
+    $("#today-label").textContent = new Intl.DateTimeFormat("en-US", {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -1249,7 +1249,7 @@
       const error = $("#roadmap-ielts-error");
       error.textContent = "";
       if (!input.value || score < 0 || score > 9 || score * 2 !== Math.round(score * 2)) {
-        error.textContent = "0–9 oralig‘ida, 0.5 qadamli IELTS ballini kiriting.";
+        error.textContent = "Enter an IELTS score from 0 to 9 in 0.5 steps.";
         return;
       }
       await runEnglishIeltsRoadmap(score, target);
@@ -1279,7 +1279,7 @@
       const data = readStudyData();
       const target = Math.max(500, Math.min(800, Number($("#roadmap-math-target").value) || data.mathTarget || 760));
       if (typeof data.mathScore !== "number") {
-        showToast("Avval 44 savolli SAT Math Mock testini topshiring");
+        showToast("Take the 44-question SAT Math Mock test first");
         navigate("math");
         return;
       }
@@ -1337,7 +1337,7 @@
   async function generateAndStoreRoadmap(params) {
     const setupEls = [$("#roadmap-english-setup"), $("#roadmap-math-setup"), $("#roadmap-summary-card")];
     setupEls.forEach((el) => el && el.classList.add("is-loading"));
-    showToast(window.CompuAI.hasApiKey() ? "AI shaxsiy roadmap tuzmoqda…" : "Lokal reja tuzilmoqda…");
+    showToast(window.CompuAI.hasApiKey() ? "AI is building your personal roadmap…" : "Building a local plan…");
 
     try {
       const { plan, usedAI, reason } = await window.CompuAI.generateRoadmap(params);
@@ -1351,11 +1351,11 @@
       renderRoadmapView();
       refreshDashboardAndProgress();
       if (usedAI) {
-        showToast("AI shaxsiy 8 haftalik roadmap tayyor!");
+        showToast("Your personal 8-week AI roadmap is ready!");
       } else if (reason && reason !== "NO_KEY") {
-        showToast("AI ulanishida xato — lokal reja yaratildi");
+        showToast("AI connection failed — a local plan was created");
       } else {
-        showToast("8 haftalik roadmap yaratildi");
+        showToast("8-week roadmap created");
       }
     } finally {
       setupEls.forEach((el) => el && el.classList.remove("is-loading"));
@@ -1370,11 +1370,11 @@
     // Update AI status bar
     const aiCfg = window.CompuAI.getConfig();
     if (aiCfg.apiKey) {
-      $("#ai-mode-badge").textContent = `AI faol: ${aiCfg.provider === "gemini" ? "Gemini" : "OpenAI"} (${aiCfg.model})`;
-      $("#ai-mode-desc").textContent = "Roadmap va xatolar tahlili sizning API kalitingiz orqali AI bilan ishlaydi.";
+      $("#ai-mode-badge").textContent = `AI active: ${aiCfg.provider === "gemini" ? "Gemini" : "OpenAI"} (${aiCfg.model})`;
+      $("#ai-mode-desc").textContent = "Roadmap and mistake analysis run through AI using your API key.";
     } else {
-      $("#ai-mode-badge").textContent = "Lokal rejim";
-      $("#ai-mode-desc").textContent = "Shaxsiy AI roadmap uchun Profil bo‘limidan Gemini yoki OpenAI API kalitini kiriting.";
+      $("#ai-mode-badge").textContent = "Local mode";
+      $("#ai-mode-desc").textContent = "To use a personal AI roadmap, enter your Gemini or OpenAI API key in the Profile section.";
     }
 
     // Section switcher UI
@@ -1398,7 +1398,7 @@
 
     if (typeof data.ieltsScore === "number") {
       $("#roadmap-ielts-score").value = String(data.ieltsScore);
-      $("#ielts-estimate-hint").textContent = `IELTS ${data.ieltsScore.toFixed(1)} ≈ ${window.CompuAI.ieltsToSatRW(data.ieltsScore)} SAT R&W ball`;
+      $("#ielts-estimate-hint").textContent = `IELTS ${data.ieltsScore.toFixed(1)} ≈ ${window.CompuAI.ieltsToSatRW(data.ieltsScore)} SAT R&W score`;
     }
     $("#roadmap-english-target").value = String(data.englishTarget || 720);
     $("#roadmap-math-target").value = String(data.mathTarget || 760);
@@ -1406,26 +1406,26 @@
     // Mock launch box status
     if (data.englishMockProgress && !data.englishMockProgress.finished) {
       const answeredCount = (data.englishMockProgress.answers || []).filter((a) => a !== null).length;
-      $("#start-english-mock").textContent = `Davom ettirish (${answeredCount}/54)`;
+      $("#start-english-mock").textContent = `Resume (${answeredCount}/54)`;
     } else {
       $("#start-english-mock").textContent = data.englishMockResult
-        ? "54 savolli Mock Testni qayta topshirish"
-        : "54 savolli Mock Testni boshlash";
+        ? "Retake the 54-question Mock Test"
+        : "Start the 54-question Mock Test";
     }
 
     if (data.englishMockResult) {
-      $("#mock-last-summary").textContent = `Oxirgi natija: ${data.englishMockResult.score}/800 (${data.englishMockResult.rawCorrect}/54 to‘g‘ri)`;
+      $("#mock-last-summary").textContent = `Last result: ${data.englishMockResult.score}/800 (${data.englishMockResult.rawCorrect}/54 correct)`;
       $("#regen-mock-roadmap").hidden = false;
       $("#view-last-mock").hidden = false;
     } else {
-      $("#mock-last-summary").textContent = "Hali 54 savolli mock test topshirilmagan.";
+      $("#mock-last-summary").textContent = "No 54-question mock test has been taken yet.";
       $("#regen-mock-roadmap").hidden = true;
       $("#view-last-mock").hidden = true;
     }
 
     // Math setup status
     $("#roadmap-math-current-score").textContent =
-      typeof data.mathScore === "number" ? `${data.mathScore} / 800` : "Topshirilmagan";
+      typeof data.mathScore === "number" ? `${data.mathScore} / 800` : "Not taken";
 
     // Render active section's plan
     const plan = data.roadmaps[section];
@@ -1440,19 +1440,19 @@
       emptyCard.className = "solid-card roadmap-summary";
       const h = document.createElement("h3");
       h.textContent = section === "english"
-        ? "English 8 haftalik roadmap hali tuzilmagan"
-        : "Math 8 haftalik roadmap hali tuzilmagan";
+        ? "No 8-week English roadmap yet"
+        : "No 8-week Math roadmap yet";
       const p = document.createElement("p");
       p.textContent = section === "english"
-        ? "Yuqoridan IELTS balingizni kiriting yoki 54 savolli Mock Test yechib shaxsiy AI rejangizni yarating."
-        : "Avval 44 savolli SAT Math Mock testini topshiring va 'AI bilan Math Roadmap tuzish' tugmasini bosing.";
+        ? "Enter your IELTS score above or take the 54-question Mock Test to create your personal AI plan."
+        : "Take the 44-question SAT Math Mock test first, then click \u201cBuild Math Roadmap with AI\u201d.";
       emptyCard.append(h, p);
       weeksGrid.append(emptyCard);
       return;
     }
 
     summaryCard.hidden = false;
-    $("#roadmap-source-tag").textContent = `${plan.section === "english" ? "English" : "Math"} · ${plan.sourceLabel || "Diagnostika"} · ${plan.generatedBy === "local" ? "Lokal" : `AI (${plan.generatedBy})`}`;
+    $("#roadmap-source-tag").textContent = `${plan.section === "english" ? "English" : "Math"} · ${plan.sourceLabel || "Diagnostic"} · ${plan.generatedBy === "local" ? "Local" : `AI (${plan.generatedBy})`}`;
     $("#roadmap-plan-title").textContent = plan.title;
     $("#roadmap-score-range").textContent = `${plan.currentScore} → ${plan.targetScore}`;
     $("#roadmap-ai-summary-text").textContent = plan.summary;
@@ -1484,7 +1484,7 @@
       head.className = "week-card-head";
       const badge = document.createElement("span");
       badge.className = "tag";
-      badge.textContent = `${week.week}-hafta · ${week.focus || "SAT"}`;
+      badge.textContent = `Week ${week.week} · ${week.focus || "SAT"}`;
       const stat = document.createElement("small");
       stat.className = "helper-note";
       stat.textContent = `${doneCount}/${total}`;
@@ -1547,16 +1547,16 @@
     if (currentLabel) {
       currentLabel.replaceChildren();
       const weekData = plan?.weeks?.[currentWeek - 1];
-      const line1 = document.createTextNode(weekData ? weekData.title.slice(0, 26) : `${section === "english" ? "English" : "Math"} yo‘li`);
+      const line1 = document.createTextNode(weekData ? weekData.title.slice(0, 26) : `${section === "english" ? "English" : "Math"} path`);
       const br = document.createElement("br");
       const strong = document.createElement("strong");
-      strong.textContent = weekData ? `${currentWeek}-hafta · Hozirgi bosqich` : "Yuqoridan reja yarating";
+      strong.textContent = weekData ? `Week ${currentWeek} · Current stage` : "Create a plan above";
       currentLabel.append(line1, br, strong);
     }
 
     const goalLabel = $("#map-goal-label");
     if (goalLabel) {
-      goalLabel.textContent = plan ? `Maqsad: ${plan.targetScore}` : "8-hafta: Maqsad";
+      goalLabel.textContent = plan ? `Goal: ${plan.targetScore}` : "Week 8: Goal";
     }
   }
 
@@ -1564,18 +1564,18 @@
     const data = readStudyData();
     const plan = data.roadmaps[data.roadmapSection];
     if (!plan) {
-      showToast("Avval ushbu bo‘lim uchun roadmap yarating");
+      showToast("Create a roadmap for this section first");
       return;
     }
     const week = plan.weeks[weekNum - 1];
     if (!week) return;
     activeModalWeek = { section: data.roadmapSection, weekNum };
 
-    $("#week-label").textContent = `${week.week}-hafta · ${data.roadmapSection === "english" ? "SAT English" : "SAT Math"}`;
+    $("#week-label").textContent = `Week ${week.week} · ${data.roadmapSection === "english" ? "SAT English" : "SAT Math"}`;
     $("#week-title").textContent = week.title;
     $("#week-goal").textContent = week.goal;
-    $("#week-hours-badge").textContent = `${week.hours} soat`;
-    $("#week-tasks-badge").textContent = `${week.tasks.filter((t) => t.done).length} / ${week.tasks.length} vazifa`;
+    $("#week-hours-badge").textContent = `${week.hours} hours`;
+    $("#week-tasks-badge").textContent = `${week.tasks.filter((t) => t.done).length} / ${week.tasks.length} tasks`;
     $("#week-focus-badge").textContent = week.focus || "SAT";
 
     const list = $("#week-tasks-list");
@@ -1593,11 +1593,11 @@
         targetWeek.tasks[taskIdx].done = input.checked;
         saveStudyData({ roadmaps: latest.roadmaps });
         label.classList.toggle("checked", input.checked);
-        $("#week-tasks-badge").textContent = `${targetWeek.tasks.filter((t) => t.done).length} / ${targetWeek.tasks.length} vazifa`;
+        $("#week-tasks-badge").textContent = `${targetWeek.tasks.filter((t) => t.done).length} / ${targetWeek.tasks.length} tasks`;
         renderRoadmapView();
         refreshDashboardAndProgress();
         if (targetWeek.tasks.every((t) => t.done)) {
-          showToast(`${week.week}-hafta yakunlandi — ajoyib!`);
+          showToast(`Week ${week.week} complete — great job!`);
           burstConfetti();
         }
       });
@@ -1621,8 +1621,8 @@
       mockState.eliminationMode = !mockState.eliminationMode;
       $("#mock-answer-list").classList.toggle("elimination-mode", mockState.eliminationMode);
       $("#mock-eliminate-toggle").textContent = mockState.eliminationMode
-        ? "O‘chirishni tugatish"
-        : "Variantlarni o‘chirish";
+        ? "Finish eliminating"
+        : "Eliminate choices";
       saveMockProgress();
     });
 
@@ -1632,7 +1632,7 @@
       event.currentTarget.classList.toggle("marked", mockState.review.has(globalIdx));
       renderMockNav();
       saveMockProgress();
-      showToast(mockState.review.has(globalIdx) ? "Ko‘rib chiqish uchun belgilandi" : "Belgi olib tashlandi");
+      showToast(mockState.review.has(globalIdx) ? "Marked for review" : "Mark removed");
     });
 
     $("#mock-prev-question").addEventListener("click", () => {
@@ -1709,7 +1709,7 @@
       });
       mockState.eliminationMode = false;
       $("#mock-answer-list").classList.remove("elimination-mode");
-      $("#mock-eliminate-toggle").textContent = "Variantlarni o‘chirish";
+      $("#mock-eliminate-toggle").textContent = "Eliminate choices";
     } else {
       resetMockStateOnly();
     }
@@ -1738,7 +1738,7 @@
     mockState.inBreak = false;
     mockState.finished = false;
     $("#mock-answer-list").classList.remove("elimination-mode");
-    $("#mock-eliminate-toggle").textContent = "Variantlarni o‘chirish";
+    $("#mock-eliminate-toggle").textContent = "Eliminate choices";
   }
 
   function resetEnglishMock() {
@@ -1777,9 +1777,9 @@
     const globalIdx = getMockGlobalIndex();
     const q = englishMockQuestions[globalIdx];
     $("#mock-question-number").textContent = `${mockState.index + 1} / 27`;
-    $("#mock-heading").textContent = `SAT English Mock · Modul ${mockState.module} (Jami ${globalIdx + 1}/54)`;
+    $("#mock-heading").textContent = `SAT English Mock · Module ${mockState.module} (Total ${globalIdx + 1}/54)`;
     $("#mock-question-domain").textContent = q.domain;
-    $("#mock-module-badge").textContent = `${mockState.module}-modul · ${mockState.module === 1 ? "1–27" : "28–54"}`;
+    $("#mock-module-badge").textContent = `Module ${mockState.module} · ${mockState.module === 1 ? "1–27" : "28–54"}`;
     $("#mock-passage").textContent = q.passage;
     $("#mock-question-text").textContent = q.text;
     $("#mock-question-feedback").textContent = "";
@@ -1787,9 +1787,9 @@
     $("#mock-next-question").textContent =
       mockState.index === 26
         ? mockState.module === 1
-          ? "1-modulni yakunlash"
-          : "Testni yakunlash (54/54)"
-        : "Keyingi savol";
+          ? "Finish Module 1"
+          : "Finish test (54/54)"
+        : "Next question";
     $("#mock-mark-review").classList.toggle("marked", mockState.review.has(globalIdx));
 
     const answerList = $("#mock-answer-list");
@@ -1812,7 +1812,7 @@
       text.textContent = option;
       eliminate.className = "eliminate-button";
       eliminate.textContent = "×";
-      eliminate.setAttribute("aria-label", `${option} variantini o‘chirish`);
+      eliminate.setAttribute("aria-label", `Eliminate ${option}`);
       eliminate.addEventListener("click", (event) => {
         event.stopPropagation();
         const set = mockState.eliminated[globalIdx];
@@ -1845,7 +1845,7 @@
       btn.classList.toggle("active", i === mockState.index);
       btn.classList.toggle("answered", mockState.answers[globalIdx] !== null);
       btn.classList.toggle("flagged", mockState.review.has(globalIdx));
-      btn.setAttribute("aria-label", `${i + 1}-savol`);
+      btn.setAttribute("aria-label", `Question ${i + 1}`);
       btn.addEventListener("click", () => {
         mockState.index = i;
         saveMockProgress();
@@ -1895,7 +1895,7 @@
           $("#mock-question-stage").hidden = true;
           $("#mock-question-nav").hidden = true;
           $("#mock-module-break").hidden = false;
-          showToast("1-modul vaqti tugadi");
+          showToast("Module 1 time is up");
         } else {
           finishEnglishMock();
         }
@@ -1949,7 +1949,7 @@
     $("#mock-results").hidden = false;
 
     countTo($("#mock-result-score"), scaledScore);
-    $("#mock-raw-summary").textContent = `${rawCorrect} / 54 to‘g‘ri javob`;
+    $("#mock-raw-summary").textContent = `${rawCorrect} / 54 correct answers`;
 
     domainKeys.forEach((key) => {
       const pct = domainStats[key];
@@ -1965,7 +1965,7 @@
     renderMockErrorReview(wrongQuestions, mockState.answers);
     renderSkillsResult(readStudyData());
     refreshDashboardAndProgress();
-    showToast(`54 savolli English Mock yakunlandi: ${scaledScore}/800`);
+    showToast(`54-question English Mock complete: ${scaledScore}/800`);
   }
 
   function renderMockErrorReview(wrongQuestions, answers = mockState.answers) {
@@ -1973,7 +1973,7 @@
     review.replaceChildren();
     if (!wrongQuestions.length) {
       const msg = document.createElement("p");
-      msg.textContent = "Mukammal! Barcha 54 ta savolga to‘g‘ri javob berdingiz.";
+      msg.textContent = "Perfect! You answered all 54 questions correctly.";
       review.append(msg);
       return;
     }
@@ -1983,21 +1983,21 @@
       card.className = "error-review-card";
       const label = document.createElement("span");
       label.className = "tag warning";
-      label.textContent = `${q.module}-modul · ${q.domain}`;
+      label.textContent = `Module ${q.module} · ${q.domain}`;
       const title = document.createElement("h3");
-      title.textContent = `${q.idx + 1}-savol: ${q.text}`;
+      title.textContent = `Question ${q.idx + 1}: ${q.text}`;
       const copy = document.createElement("p");
       const selected = Array.isArray(answers) && Number.isInteger(answers[q.idx]) ? answers[q.idx] : null;
       copy.textContent = selected === null
-        ? `Javob berilmadi. To‘g‘ri: ${q.options[q.answer]}. ${q.explanation}`
-        : `Siz: ${q.options[selected]}. To‘g‘ri: ${q.options[q.answer]}. ${q.explanation}`;
+        ? `No answer. Correct: ${q.options[q.answer]}. ${q.explanation}`
+        : `You: ${q.options[selected]}. Correct: ${q.options[q.answer]}. ${q.explanation}`;
 
       const addBtn = document.createElement("button");
       addBtn.type = "button";
       addBtn.className = "button button-quiet";
       addBtn.style.marginTop = "var(--space-3)";
       addBtn.style.minHeight = "38px";
-      addBtn.textContent = "Xatolar daftariga qo‘shish";
+      addBtn.textContent = "Add to mistake log";
       addBtn.addEventListener("click", () => {
         addMistakeEntry({
           tag: q.domain,
@@ -2006,7 +2006,7 @@
           section: "R&W",
         });
         addBtn.disabled = true;
-        addBtn.textContent = "Qo‘shildi ✓";
+        addBtn.textContent = "Added ✓";
       });
 
       card.append(label, title, copy, addBtn);
@@ -2020,7 +2020,7 @@
     if (!res) return;
     const box = $("#mock-ai-analysis");
     box.hidden = false;
-    box.textContent = window.CompuAI.hasApiKey() ? "AI xatolarni tahlil qilmoqda…" : "Xatolar tahlili tayyorlanmoqda…";
+    box.textContent = window.CompuAI.hasApiKey() ? "AI is analyzing your mistakes…" : "Preparing mistake analysis…";
 
     const savedAnswers = Array.isArray(res.answers) && res.answers.length === englishMockQuestions.length
       ? res.answers
@@ -2033,7 +2033,7 @@
         return {
           domain: q.domain,
           text: q.text,
-          userChoice: userAns === null ? "Belgilanmagan" : q.options[userAns],
+          userChoice: userAns === null ? "Not answered" : q.options[userAns],
           correctChoice: q.options[q.answer],
         };
       });
@@ -2046,7 +2046,7 @@
     });
     box.replaceChildren();
     const h = document.createElement("h3");
-    h.textContent = out.usedAI ? "AI Xatolar Tahlili" : "Tahlil xulosasi (Lokal)";
+    h.textContent = out.usedAI ? "AI Mistake Analysis" : "Analysis summary (Local)";
     const p = document.createElement("p");
     p.textContent = out.text;
     box.append(h, p);
@@ -2056,7 +2056,7 @@
     const data = readStudyData();
     const res = data.englishMockResult;
     if (!res) {
-      showToast("Saqlangan mock natijasi topilmadi");
+      showToast("No saved mock result found");
       return;
     }
     window.clearInterval(mockState.timer);
@@ -2078,7 +2078,7 @@
     $("#mock-ai-analysis").hidden = true;
 
     countTo($("#mock-result-score"), res.score);
-    $("#mock-raw-summary").textContent = `${res.rawCorrect} / ${res.total || 54} to‘g‘ri javob`;
+    $("#mock-raw-summary").textContent = `${res.rawCorrect} / ${res.total || 54} correct answers`;
 
     const domainKeys = ["craft", "info", "conventions", "expression"];
     domainKeys.forEach((key) => {
@@ -2112,8 +2112,8 @@
       mathState.eliminationMode = !mathState.eliminationMode;
       $("#answer-list").classList.toggle("elimination-mode", mathState.eliminationMode);
       $("#eliminate-toggle").textContent = mathState.eliminationMode
-        ? "O‘chirishni tugatish"
-        : "Variantlarni o‘chirish";
+        ? "Finish eliminating"
+        : "Eliminate choices";
       saveMathProgress();
     });
 
@@ -2125,7 +2125,7 @@
       event.currentTarget.classList.toggle("marked", mathState.review.has(globalIdx));
       renderMathNav();
       saveMathProgress();
-      showToast(mathState.review.has(globalIdx) ? "Ko‘rib chiqish uchun belgilandi" : "Belgi olib tashlandi");
+      showToast(mathState.review.has(globalIdx) ? "Marked for review" : "Mark removed");
     });
 
     $("#prev-question").addEventListener("click", prevMathQuestion);
@@ -2200,7 +2200,7 @@
     mathState.inBreak = false;
     mathState.finished = false;
     $("#answer-list").classList.remove("elimination-mode");
-    $("#eliminate-toggle").textContent = "Variantlarni o‘chirish";
+    $("#eliminate-toggle").textContent = "Eliminate choices";
   }
 
   function applyMathProgressFromData(data) {
@@ -2317,9 +2317,9 @@
     const question = mathQuestions[globalIdx];
     if (!question) return;
     $("#math-question-number").textContent = `${mathState.index + 1} / ${MATH_MODULE_SIZE}`;
-    $("#math-heading").textContent = `SAT Math Mock · Modul ${mathState.module} (Jami ${globalIdx + 1}/${MATH_TOTAL})`;
+    $("#math-heading").textContent = `SAT Math Mock · Module ${mathState.module} (Total ${globalIdx + 1}/${MATH_TOTAL})`;
     $("#question-domain").textContent = question.domain;
-    $("#math-module-badge").textContent = `Modul ${mathState.module} · ${mathState.module === 1 ? "1–22" : "23–44"}`;
+    $("#math-module-badge").textContent = `Module ${mathState.module} · ${mathState.module === 1 ? "1–22" : "23–44"}`;
     $("#question-text").textContent = question.text;
     const support = $("#question-support");
     support.textContent = question.support || "";
@@ -2329,9 +2329,9 @@
     $("#next-question").textContent =
       mathState.index === MATH_MODULE_SIZE - 1
         ? mathState.module === 1
-          ? "1-modulni yakunlash"
-          : `Testni yakunlash (${MATH_TOTAL}/${MATH_TOTAL})`
-        : "Keyingi savol";
+          ? "Finish Module 1"
+          : `Finish test (${MATH_TOTAL}/${MATH_TOTAL})`
+        : "Next question";
     $("#mark-review").classList.toggle("marked", mathState.review.has(globalIdx));
 
     const answerList = $("#answer-list");
@@ -2353,7 +2353,7 @@
       text.textContent = option;
       eliminate.className = "eliminate-button";
       eliminate.textContent = "×";
-      eliminate.setAttribute("aria-label", `${option} variantini o‘chirish`);
+      eliminate.setAttribute("aria-label", `Eliminate ${option}`);
       eliminate.addEventListener("click", (event) => {
         event.stopPropagation();
         const set = mathState.eliminated[globalIdx];
@@ -2386,7 +2386,7 @@
       button.classList.toggle("active", i === mathState.index);
       button.classList.toggle("answered", mathState.answers[globalIdx] !== null);
       button.classList.toggle("flagged", mathState.review.has(globalIdx));
-      button.setAttribute("aria-label", `${globalIdx + 1}-savol`);
+      button.setAttribute("aria-label", `Question ${globalIdx + 1}`);
       button.addEventListener("click", () => {
         mathState.index = i;
         saveMathProgress();
@@ -2451,7 +2451,7 @@
           $("#question-nav").hidden = true;
           $("#math-results").hidden = true;
           $("#math-module-break").hidden = false;
-          showToast("1-modul vaqti tugadi");
+          showToast("Module 1 time is up");
         } else {
           finishMath();
         }
@@ -2503,7 +2503,7 @@
     renderMathResults(resultObj, mathState.answers);
     renderRoadmapView();
     refreshDashboardAndProgress();
-    showToast(`44 savolli SAT Math Mock yakunlandi: ${scaledScore}/800`);
+    showToast(`44-question SAT Math Mock complete: ${scaledScore}/800`);
   }
 
   function renderMathResults(result, answers) {
@@ -2514,7 +2514,7 @@
     $("#math-ai-analysis").hidden = true;
 
     countTo($("#result-score"), result.score);
-    $("#math-raw-summary").textContent = `${result.rawCorrect} / ${MATH_TOTAL} to‘g‘ri javob`;
+    $("#math-raw-summary").textContent = `${result.rawCorrect} / ${MATH_TOTAL} correct answers`;
 
     MATH_DOMAIN_KEYS.forEach((domain) => {
       const pct = Math.max(0, Math.min(100, Number(result.domainStats?.[domain]) || 0));
@@ -2544,7 +2544,7 @@
     if (typeof data.mathScore !== "number") return;
     const box = $("#math-ai-analysis");
     box.hidden = false;
-    box.textContent = window.CompuAI.hasApiKey() ? "AI xatolarni tahlil qilmoqda…" : "Xatolar tahlili tayyorlanmoqda…";
+    box.textContent = window.CompuAI.hasApiKey() ? "AI is analyzing your mistakes…" : "Preparing mistake analysis…";
 
     const savedAnswers = Array.isArray(data.mathAnswers) && data.mathAnswers.length === MATH_TOTAL
       ? data.mathAnswers
@@ -2557,7 +2557,7 @@
         return {
           domain: item.question.domain,
           text: item.question.text,
-          userChoice: userAns === null ? "Belgilanmagan" : item.question.options[userAns],
+          userChoice: userAns === null ? "Not answered" : item.question.options[userAns],
           correctChoice: item.question.options[item.question.answer],
         };
       });
@@ -2570,7 +2570,7 @@
     });
     box.replaceChildren();
     const h = document.createElement("h3");
-    h.textContent = out.usedAI ? "AI Math Tahlili" : "Tahlil xulosasi (Lokal)";
+    h.textContent = out.usedAI ? "AI Math Analysis" : "Analysis summary (Local)";
     const p = document.createElement("p");
     p.textContent = out.text;
     box.append(h, p);
@@ -2606,7 +2606,7 @@
       bar.style.width = "0";
     });
     $("#result-score").textContent = "0";
-    $("#math-raw-summary").textContent = `0 / ${MATH_TOTAL} to‘g‘ri javob`;
+    $("#math-raw-summary").textContent = `0 / ${MATH_TOTAL} correct answers`;
     updateMathTimerLabel();
     renderMathQuestion();
     saveMathProgress();
@@ -2618,7 +2618,7 @@
     review.replaceChildren();
     if (!wrongQuestions.length) {
       const message = document.createElement("p");
-      message.textContent = "Barcha savollarga to‘g‘ri javob berdingiz.";
+      message.textContent = "You answered every question correctly.";
       review.append(message);
       return;
     }
@@ -2631,18 +2631,18 @@
       card.className = "error-review-card";
       label.className = "tag warning";
       label.textContent = question.domain;
-      title.textContent = `${index + 1}-savol: ${question.text}`;
+      title.textContent = `Question ${index + 1}: ${question.text}`;
       const selected = Array.isArray(answers) && Number.isInteger(answers[index]) ? answers[index] : null;
       copy.textContent = selected === null
-        ? `Javob berilmadi. To‘g‘ri: ${question.options[question.answer]}. ${question.explanation}`
-        : `Siz: ${question.options[selected]}. To‘g‘ri: ${question.options[question.answer]}. ${question.explanation}`;
+        ? `No answer. Correct: ${question.options[question.answer]}. ${question.explanation}`
+        : `You: ${question.options[selected]}. Correct: ${question.options[question.answer]}. ${question.explanation}`;
 
       const addBtn = document.createElement("button");
       addBtn.type = "button";
       addBtn.className = "button button-quiet";
       addBtn.style.marginTop = "var(--space-3)";
       addBtn.style.minHeight = "38px";
-      addBtn.textContent = "Xatolar daftariga qo‘shish";
+      addBtn.textContent = "Add to mistake log";
       addBtn.addEventListener("click", () => {
         addMistakeEntry({
           tag: question.domain,
@@ -2651,7 +2651,7 @@
           section: "Math",
         });
         addBtn.disabled = true;
-        addBtn.textContent = "Qo‘shildi ✓";
+        addBtn.textContent = "Added ✓";
       });
 
       card.append(label, title, copy, addBtn);
@@ -2668,7 +2668,7 @@
       const error = $("#ielts-error");
       error.textContent = "";
       if (!input.value || score < 0 || score > 9 || score * 2 !== Math.round(score * 2)) {
-        error.textContent = "0–9 oralig‘ida, 0.5 qadamli ball kiriting.";
+        error.textContent = "Enter a score from 0 to 9 in 0.5 steps.";
         return;
       }
       await runEnglishIeltsRoadmap(score, readStudyData().englishTarget || 720);
@@ -2693,16 +2693,16 @@
     let description;
     let areas;
     if (score < 5.5) {
-      level = "Foundation reja";
-      description = "Avval grammatik asoslar va qisqa matnlarda asosiy g‘oyani topishni mustahkamlang.";
+      level = "Foundation plan";
+      description = "Start by strengthening grammar basics and finding the main idea in short passages.";
       areas = ["Sentence structure", "Core vocabulary", "Main idea"];
     } else if (score < 7) {
-      level = "Intermediate reja";
-      description = "SAT formatiga moslashish, transitions va dalil savollariga urg‘u bering.";
+      level = "Intermediate plan";
+      description = "Focus on adapting to the SAT format, transitions, and evidence questions.";
       areas = ["Transitions", "Evidence", "Punctuation"];
     } else {
-      level = "Advanced reja";
-      description = "Qiyin inference savollari, rhetorical synthesis va vaqt boshqaruviga fokus qiling.";
+      level = "Advanced plan";
+      description = "Focus on hard inference questions, rhetorical synthesis, and time management.";
       areas = ["Inference", "Rhetorical synthesis", "Pacing"];
     }
     title.textContent = level;
@@ -2716,7 +2716,7 @@
     goBtn.type = "button";
     goBtn.className = "button button-quiet";
     goBtn.style.marginTop = "var(--space-5)";
-    goBtn.textContent = "Roadmapni ochish";
+    goBtn.textContent = "Open Roadmap";
     goBtn.addEventListener("click", () => {
       saveStudyData({ roadmapSection: "english" });
       renderRoadmapView();
@@ -2743,9 +2743,9 @@
     pathTwo.setAttribute("d", "M25 95h130M54 72l14 8 18-26");
     svg.append(path, circle, pathTwo);
     const title = document.createElement("h3");
-    title.textContent = "Shaxsiy reja tayyor emas";
+    title.textContent = "Your personal plan is not ready";
     const copy = document.createElement("p");
-    copy.textContent = "IELTS balingizni kiriting yoki 54 savolli Mock Test yeching — natija Roadmap bilan sinxronlanadi.";
+    copy.textContent = "Enter your IELTS score or take the 54-question Mock Test — the result syncs with your Roadmap.";
     result.append(svg, title, copy);
   }
 
@@ -2766,11 +2766,11 @@
     result.replaceChildren();
     const eyebrow = document.createElement("p");
     eyebrow.className = "eyebrow";
-    eyebrow.textContent = "54 savolli Mock Test natijasi";
+    eyebrow.textContent = "54-question Mock Test result";
     const title = document.createElement("h3");
     title.textContent = `SAT R&W: ${mockResult.score} / 800`;
     const copy = document.createElement("p");
-    copy.textContent = `54 ta savoldan ${mockResult.rawCorrect} tasi to‘g‘ri topildi.`;
+    copy.textContent = `${mockResult.rawCorrect} of 54 questions answered correctly.`;
     const focus = document.createElement("div");
     focus.className = "result-focus";
     Object.entries(mockResult.domainStats || {}).forEach(([k, v]) => {
@@ -2784,25 +2784,25 @@
   // ==================== STUDY TOOLS (MISTAKES, QUIZ, VOCAB) ====================
   function initStudyTools() {
     $("#add-mistake").addEventListener("click", () => {
-      const text = window.prompt("Xatoni qisqa yozing (120 belgigacha):");
+      const text = window.prompt("Describe the mistake briefly (up to 120 characters):");
       if (!text || !text.trim()) return;
       addMistakeEntry({
-        tag: "Shaxsiy",
+        tag: "Personal",
         title: text.trim().slice(0, 120),
-        note: "Keyingi mashqda bu xatoni qayta tekshiring.",
+        note: "Review this mistake again in your next practice session.",
         section: "SAT",
       });
     });
 
     $("#add-word").addEventListener("click", () => {
-      const word = window.prompt("Yangi so‘zni kiriting (40 belgigacha):");
+      const word = window.prompt("Enter a new word (up to 40 characters):");
       if (!word || !word.trim()) return;
-      const meaning = window.prompt("O‘zbekcha ma’nosini yozing (80 belgigacha):") || "Shaxsiy lug‘at so‘zi";
+      const meaning = window.prompt("Enter its meaning (up to 80 characters):") || "Custom vocabulary word";
       const data = readStudyData();
       const customWords = [
         {
           word: word.trim().slice(0, 40),
-          pron: "shaxsiy so‘z",
+          pron: "custom word",
           meaning: meaning.trim().slice(0, 80),
           example: "“Add your own SAT context sentence while practicing.”",
         },
@@ -2811,7 +2811,7 @@
       saveStudyData({ vocab: { ...data.vocab, customWords } });
       activeVocabIndex = 0;
       renderVocabulary();
-      showToast(`${word.trim().slice(0, 40)} lug‘atga qo‘shildi`);
+      showToast(`${word.trim().slice(0, 40)} added to vocabulary`);
     });
 
     $("#vocab-learned-btn").addEventListener("click", () => {
@@ -2824,7 +2824,7 @@
       saveStudyData({ vocab: { ...data.vocab, learnedWords: [...learnedSet] } });
       activeVocabIndex = (activeVocabIndex + 1) % allWords.length;
       renderVocabulary();
-      showToast(`${current.word} o‘rganildi`);
+      showToast(`${current.word} marked as learned`);
     });
 
     $("#quiz-next-btn").addEventListener("click", () => {
@@ -2881,11 +2881,11 @@
       title: safeStoredString(title, 120),
       note: safeStoredString(note, 200),
       section: safeStoredString(section, 16) || "SAT",
-      date: new Intl.DateTimeFormat("uz-UZ", { day: "numeric", month: "short" }).format(new Date()),
+      date: new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short" }).format(new Date()),
     };
     saveStudyData({ mistakes: [entry, ...data.mistakes].slice(0, 60) });
     renderMistakes();
-    showToast("Xato daftarga qo‘shildi");
+    showToast("Mistake added to the log");
   }
 
   function renderMistakes() {
@@ -2895,7 +2895,7 @@
     if (!data.mistakes.length) {
       const empty = document.createElement("p");
       empty.className = "helper-note";
-      empty.textContent = "Hozircha saqlangan xatolar yo‘q.";
+      empty.textContent = "No saved mistakes yet.";
       container.append(empty);
       return;
     }
@@ -2910,7 +2910,7 @@
       const del = document.createElement("button");
       del.type = "button";
       del.className = "mistake-delete-btn";
-      del.textContent = "O‘chirish";
+      del.textContent = "Delete";
       del.addEventListener("click", () => {
         const latest = readStudyData();
         saveStudyData({ mistakes: latest.mistakes.filter((item) => item.id !== m.id) });
@@ -2942,9 +2942,9 @@
     optionsBox.replaceChildren();
 
     if (!q) {
-      $("#quiz-counter").textContent = "Yakunlandi";
-      $("#quiz-score-badge").textContent = `Natija: ${quizState.score} / ${dailyQuizQuestions.length}`;
-      $("#quiz-question-text").textContent = `Kunlik quiz yakunlandi! Siz ${dailyQuizQuestions.length} ta savoldan ${quizState.score} tasiga to‘g‘ri javob berdingiz.`;
+      $("#quiz-counter").textContent = "Completed";
+      $("#quiz-score-badge").textContent = `Score: ${quizState.score} / ${dailyQuizQuestions.length}`;
+      $("#quiz-question-text").textContent = `Daily quiz complete! You answered ${quizState.score} of ${dailyQuizQuestions.length} questions correctly.`;
       feedback.textContent = "";
       nextBtn.hidden = true;
       restartBtn.hidden = false;
@@ -2952,9 +2952,9 @@
       return;
     }
 
-    $("#quiz-counter").textContent = `Savol ${quizState.index + 1} / ${dailyQuizQuestions.length}`;
+    $("#quiz-counter").textContent = `Question ${quizState.index + 1} / ${dailyQuizQuestions.length}`;
     const answeredCount = quizState.index + (quizState.answered ? 1 : 0);
-    $("#quiz-score-badge").textContent = `Natija: ${quizState.score} / ${answeredCount}`;
+    $("#quiz-score-badge").textContent = `Score: ${quizState.score} / ${answeredCount}`;
     $("#quiz-question-text").textContent = q.text;
     feedback.textContent = "";
     nextBtn.hidden = !quizState.answered;
@@ -2985,9 +2985,9 @@
 
     if (quizState.answered) {
       const isCorrect = quizState.selected === q.answer;
-      feedback.textContent = `${isCorrect ? "To‘g‘ri!" : "Noto‘g‘ri."} ${q.explanation}`;
+      feedback.textContent = `${isCorrect ? "Correct!" : "Incorrect."} ${q.explanation}`;
       nextBtn.hidden = false;
-      nextBtn.textContent = quizState.index === dailyQuizQuestions.length - 1 ? "Natijani ko‘rish" : "Keyingi savol";
+      nextBtn.textContent = quizState.index === dailyQuizQuestions.length - 1 ? "View results" : "Next question";
     }
   }
 
@@ -3006,7 +3006,7 @@
     $("#vocab-pron").textContent = current.pron;
     $("#vocab-meaning").textContent = current.meaning;
     $("#vocab-example").textContent = current.example;
-    $("#vocab-learned-btn").textContent = learnedSet.has(current.word) ? "O‘rganilgan ✓ (Keyingi)" : "O‘rgandim";
+    $("#vocab-learned-btn").textContent = learnedSet.has(current.word) ? "Learned ✓ (Next)" : "I learned it";
 
     const list = $("#vocab-queue-list");
     list.replaceChildren();
@@ -3055,7 +3055,7 @@
       providerSelect.value = cfg.provider;
       populateModels(cfg.provider, cfg.model);
       keyInput.value = cfg.apiKey;
-      statusTag.textContent = cfg.apiKey ? "Ulangan" : "Kiritilmagan";
+      statusTag.textContent = cfg.apiKey ? "Connected" : "Not set";
     };
 
     providerSelect.addEventListener("change", () => {
@@ -3070,13 +3070,13 @@
         model: modelSelect.value,
         apiKey: keyInput.value,
       });
-      statusTag.textContent = saved.apiKey ? "Saqlandi" : "Kiritilmagan";
+      statusTag.textContent = saved.apiKey ? "Saved" : "Not set";
       renderRoadmapView();
-      showToast(saved.apiKey ? "AI sozlamalari saqlandi" : "AI kaliti tozalandi");
+      showToast(saved.apiKey ? "AI settings saved" : "AI key cleared");
     });
 
     $("#ai-test-btn").addEventListener("click", async () => {
-      feedback.textContent = "Tekshirilmoqda…";
+      feedback.textContent = "Testing…";
       window.CompuAI.saveConfig({
         provider: providerSelect.value,
         model: modelSelect.value,
@@ -3085,14 +3085,14 @@
       try {
         const reply = await window.CompuAI.testConnection();
         feedback.style.color = "var(--color-primary-dark)";
-        feedback.textContent = `Ulanish muvaffaqiyatli: ${reply}`;
-        statusTag.textContent = "Faol";
+        feedback.textContent = `Connection successful: ${reply}`;
+        statusTag.textContent = "Active";
         renderRoadmapView();
       } catch (err) {
         feedback.style.color = "var(--color-error)";
         feedback.textContent = err instanceof Error && err.message !== "NO_KEY"
           ? err.message
-          : "Avval API kalitini kiriting.";
+          : "Enter an API key first.";
       }
     });
 
@@ -3100,9 +3100,9 @@
       window.CompuAI.clearConfig();
       keyInput.value = "";
       feedback.textContent = "";
-      statusTag.textContent = "Kiritilmagan";
+      statusTag.textContent = "Not set";
       renderRoadmapView();
-      showToast("AI kaliti o‘chirildi");
+      showToast("AI key deleted");
     });
 
     $("#exam-goal-form").addEventListener("submit", (event) => {
@@ -3114,7 +3114,7 @@
         examTarget: targetVal,
       });
       refreshDashboardAndProgress();
-      showToast("Imtihon maqsadi yangilandi");
+      showToast("Exam goal updated");
     });
 
     syncUi();
@@ -3139,7 +3139,7 @@
       $("#app-shell").hidden = true;
       $("#auth-screen").hidden = false;
       $("#auth-form").reset();
-      showToast("Sessiya yakunlandi");
+      showToast("Session ended");
     });
 
     $("#export-data").addEventListener("click", () => {
@@ -3157,7 +3157,7 @@
       link.download = "compusat-data.json";
       link.click();
       URL.revokeObjectURL(link.href);
-      showToast("Ma’lumotlar eksport qilindi");
+      showToast("Data exported");
     });
 
     $("#import-data").addEventListener("change", async (event) => {
@@ -3165,7 +3165,7 @@
       event.target.value = "";
       if (!file) return;
       if (file.size > 2 * 1024 * 1024) {
-        showToast("Fayl 2 MB dan katta");
+        showToast("File is larger than 2 MB");
         return;
       }
       try {
@@ -3187,9 +3187,9 @@
         renderMistakes();
         renderVocabulary();
         refreshDashboardAndProgress();
-        showToast("Ma’lumotlar xavfsiz import qilindi");
+        showToast("Data imported safely");
       } catch {
-        showToast("JSON formati yoki sxemasi noto‘g‘ri");
+        showToast("Invalid JSON format or schema");
       }
     });
   }
@@ -3280,12 +3280,12 @@
     return {
       section: plan.section,
       source: plan.source === undefined ? "" : readImportString(plan.source, 30),
-      sourceLabel: plan.sourceLabel === undefined ? "Diagnostika" : readImportString(plan.sourceLabel, 60),
+      sourceLabel: plan.sourceLabel === undefined ? "Diagnostic" : readImportString(plan.sourceLabel, 60),
       currentScore: plan.currentScore === undefined ? 0 : readImportNumber(plan.currentScore, 0, 800),
       targetScore: plan.targetScore === undefined ? 0 : readImportNumber(plan.targetScore, 0, 800),
       generatedBy: plan.generatedBy === undefined ? "local" : readImportString(plan.generatedBy, 30),
       createdAt: plan.createdAt === undefined ? "" : readImportString(plan.createdAt, 40),
-      title: plan.title === undefined ? "Shaxsiy 8 haftalik reja" : readImportString(plan.title, 80),
+      title: plan.title === undefined ? "Personal 8-week plan" : readImportString(plan.title, 80),
       summary: plan.summary === undefined ? "" : readImportString(plan.summary, 420),
       focusAreas: focusAreas.map((area) => readImportString(area, 48)),
       weeks,

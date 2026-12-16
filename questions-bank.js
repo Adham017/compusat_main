@@ -1236,31 +1236,31 @@
   // Daily 5-question mini quiz
   const dailyQuizzes = [
     {
-      text: "3(x − 2) = 15 bo‘lsa, x ning qiymati nechaga teng?",
+      text: "If 3(x − 2) = 15, what is the value of x?",
       options: ["3", "5", "7", "9"],
       answer: 2,
       explanation: "x − 2 = 5 => x = 7.",
     },
     {
-      text: "Matnda muallif bir fikrga qarama-qarshi dalil keltirmoqchi bo‘lsa, qaysi transition eng mos?",
+      text: "If the author wants to present evidence that contrasts with an idea in the passage, which transition is most appropriate?",
       options: ["Therefore", "However", "Similarly", "For instance"],
       answer: 1,
-      explanation: "'However' qarama-qarshi fikrni bog‘lash uchun ishlatiladi.",
+      explanation: "'However' is used to connect contrasting ideas.",
     },
     {
-      text: "Agar f(x) = 2x² − 1 bo‘lsa, f(3) nechaga teng?",
+      text: "If f(x) = 2x² − 1, what is the value of f(3)?",
       options: ["11", "17", "18", "35"],
       answer: 1,
       explanation: "2 × 3² − 1 = 18 − 1 = 17.",
     },
     {
-      text: "'Neither the teacher nor the students _____ ready.' Bo‘sh o‘ringa qaysi so‘z mos?",
+      text: "'Neither the teacher nor the students _____ ready.' Which word best completes the sentence?",
       options: ["was", "is", "were", "has been"],
       answer: 2,
-      explanation: "'nor' dan keyingi ega ('students') ko‘plikda bo‘lgani uchun 'were' keladi.",
+      explanation: "The subject after 'nor' ('students') is plural, so 'were' is correct.",
     },
     {
-      text: "To‘g‘ri burchakli to‘rtburchakning eni 6, bo‘yi 8 bo‘lsa, diagonali nechaga teng?",
+      text: "A rectangle has a width of 6 and a length of 8. What is the length of its diagonal?",
       options: ["10", "12", "14", "48"],
       answer: 0,
       explanation: "√(6² + 8²) = √100 = 10.",
@@ -1272,37 +1272,37 @@
     {
       word: "substantiate",
       pron: "/səbˈstan(t)SHēˌāt/ · verb",
-      meaning: "Dalil yoki fakt bilan tasdiqlamoq.",
+      meaning: "To support with evidence or facts.",
       example: "“The author uses data to substantiate the central claim.”",
     },
     {
       word: "ambiguous",
       pron: "/amˈbiɡyo͞oəs/ · adj",
-      meaning: "Ikki ma’noli, noaniq.",
+      meaning: "Open to more than one interpretation; unclear.",
       example: "“The treaty's ambiguous wording led to competing interpretations.”",
     },
     {
       word: "concede",
       pron: "/kənˈsēd/ · verb",
-      meaning: "Qarshi dalilni tan olmoq, yon bermoq.",
+      meaning: "To admit a point or yield to an opposing argument.",
       example: "“While the critic concedes that the plot moves slowly, she praises the prose.”",
     },
     {
       word: "empirical",
       pron: "/əmˈpirik(ə)l/ · adj",
-      meaning: "Kuzatuv va tajribaga asoslangan.",
+      meaning: "Based on observation and experiment.",
       example: "“The researchers provided empirical evidence from three field trials.”",
     },
     {
       word: "corroborate",
       pron: "/kəˈräbəˌrāt/ · verb",
-      meaning: "Qo‘shimcha dalil bilan quvvatlamoq.",
+      meaning: "To strengthen with additional evidence.",
       example: "“New ice-core samples corroborate the earlier climate timeline.”",
     },
     {
       word: "mitigate",
       pron: "/ˈmidəˌɡāt/ · verb",
-      meaning: "Zararni yumshatmoq, kamaytirmoq.",
+      meaning: "To make less severe or reduce.",
       example: "“Coastal wetlands help mitigate storm-surge flooding.”",
     },
   ];

@@ -17,7 +17,7 @@
         }
       };
       request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(new Error("Mahalliy profil bazasini ochib bo‘lmadi."));
+      request.onerror = () => reject(new Error("Could not open the local profile database."));
     });
   }
 
@@ -28,7 +28,7 @@
       const store = transaction.objectStore(STORE_NAME);
       const request = mode === "get" ? store.get(value) : store.put(value);
       request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(new Error("Mahalliy profilga kirib bo‘lmadi."));
+      request.onerror = () => reject(new Error("Could not access the local profile."));
       transaction.oncomplete = () => database.close();
     });
   }
@@ -111,10 +111,10 @@
     const safeName = String(name).trim().slice(0, 60);
     const safeEmail = normalizeEmail(email);
     if (!safeName || !safeEmail || typeof password !== "string" || password.length < 8) {
-      throw new Error("Profil ma’lumotlari to‘liq emas.");
+      throw new Error("Profile information is incomplete.");
     }
     const existing = await storeRequest("get", safeEmail);
-    if (existing) throw new Error("Bu email bilan profil allaqachon mavjud.");
+    if (existing) throw new Error("A profile with this email already exists.");
 
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const hash = await derive(password, salt);
@@ -134,20 +134,20 @@
     const safeEmail = normalizeEmail(email);
     const throttle = failureDelay(safeEmail);
     if (throttle.remaining > 0) {
-      throw new Error(`Ko‘p urinish bo‘ldi. ${Math.ceil(throttle.remaining / 1000)} soniya kuting.`);
+      throw new Error(`Too many attempts. Please wait ${Math.ceil(throttle.remaining / 1000)} seconds.`);
     }
 
     const profile = await storeRequest("get", safeEmail);
     if (!profile) {
       recordFailure(safeEmail);
-      throw new Error("Email yoki parol noto‘g‘ri.");
+      throw new Error("Incorrect email or password.");
     }
 
     const derived = await derive(password, base64ToBytes(profile.salt));
     if (!secureEqual(derived, base64ToBytes(profile.hash))) {
       const delay = recordFailure(safeEmail);
-      const suffix = delay ? ` ${Math.ceil(delay / 1000)} soniya kuting.` : "";
-      throw new Error(`Email yoki parol noto‘g‘ri.${suffix}`);
+      const suffix = delay ? ` Please wait ${Math.ceil(delay / 1000)} seconds.` : "";
+      throw new Error(`Incorrect email or password.${suffix}`);
     }
 
     clearFailures(safeEmail);
@@ -158,7 +158,7 @@
     const safeName = String(name || "").trim().slice(0, 60);
     const safeEmail = normalizeEmail(email);
     if (!safeEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(safeEmail)) {
-      throw new Error("Google hisobidan email manzilini olib bo‘lmadi.");
+      throw new Error("Could not retrieve an email address from your Google account.");
     }
     const existing = await storeRequest("get", safeEmail);
     const profile = {
@@ -174,7 +174,7 @@
   }
 
   function continueAsGuest() {
-    return setSession({ name: "Mehmon", email: "", guest: true });
+    return setSession({ name: "Guest", email: "", guest: true });
   }
 
   function logOut() {

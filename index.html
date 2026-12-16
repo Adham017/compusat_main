@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="uz">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -12,9 +12,9 @@
     <meta name="google-oauth-client-id" content="" />
     <meta
       name="description"
-      content="CompuSAT — SAT tayyorgarligi uchun xavfsiz, shaxsiy o‘quv ilovasi."
+      content="CompuSAT — a safe, personal study app for SAT prep."
     />
-    <title>CompuSAT — shaxsiy SAT rejangiz</title>
+    <title>CompuSAT — your personal SAT plan</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="style.css" />
     <script src="auth.js" defer vite-ignore></script>
@@ -23,7 +23,7 @@
     <script src="app.js" defer vite-ignore></script>
   </head>
   <body>
-    <a class="skip-link" href="#main-content">Asosiy qismga o‘tish</a>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
 
     <svg class="svg-defs" aria-hidden="true">
       <defs>
@@ -147,34 +147,34 @@
       </div>
       <div class="auth-layout">
         <div class="auth-intro">
-          <a class="brand" href="index.html" aria-label="CompuSAT bosh sahifasi">
+          <a class="brand" href="index.html" aria-label="CompuSAT home">
             <span class="brand-mark">C</span>
             <span>CompuSAT</span>
           </a>
-          <p class="eyebrow">Sizning SAT safaringiz</p>
-          <h1 id="auth-title">Maqsadingizga aniq reja bilan yeting.</h1>
+          <p class="eyebrow">Your SAT journey</p>
+          <h1 id="auth-title">Reach your goal with a clear plan.</h1>
           <p>
-            Roadmap, diagnostika va kundalik mashqlar — barchasi bir sokin,
-            shaxsiy o‘quv maydonida.
+            Roadmap, diagnostics, and daily practice — all in one calm,
+            personal study space.
           </p>
         </div>
 
         <div class="auth-stage">
           <div class="auth-card glass spotlight" id="auth-card">
-            <div class="segmented" role="tablist" aria-label="Hisob turi">
+            <div class="segmented" role="tablist" aria-label="Account type">
               <span class="segment-slider" aria-hidden="true"></span>
               <button type="button" role="tab" aria-selected="true" data-auth-tab="login">
-                Kirish
+                Log in
               </button>
               <button type="button" role="tab" aria-selected="false" data-auth-tab="signup">
-                Ro‘yxatdan o‘tish
+                Sign up
               </button>
             </div>
 
             <div class="auth-heading">
-              <p class="eyebrow">Xush kelibsiz</p>
-              <h2 id="auth-form-title">Davom etish uchun kiring</h2>
-              <p id="auth-form-copy">Rejangiz va natijalaringiz shu qurilmada kutmoqda.</p>
+              <p class="eyebrow">Welcome</p>
+              <h2 id="auth-form-title">Sign in to continue</h2>
+              <p id="auth-form-copy">Your plan and results are waiting on this device.</p>
             </div>
 
             <button class="button auth-google" type="button" id="google-auth-button">
@@ -184,19 +184,19 @@
                 <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z" />
                 <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z" />
               </svg>
-              <span id="google-auth-label">Google bilan davom etish</span>
+              <span id="google-auth-label">Continue with Google</span>
             </button>
-            <div class="auth-divider" aria-hidden="true"><span>yoki</span></div>
+            <div class="auth-divider" aria-hidden="true"><span>or</span></div>
             <form id="auth-form" novalidate>
               <label class="field signup-only" hidden>
-                <span>Ismingiz</span>
+                <span>Your name</span>
                 <input
                   id="auth-name"
                   name="name"
                   type="text"
                   autocomplete="name"
                   maxlength="60"
-                  placeholder="Masalan, Aziza"
+                  placeholder="For example, Aziza"
                 />
                 <small class="field-error" id="name-error"></small>
               </label>
@@ -209,12 +209,12 @@
                   autocomplete="email"
                   maxlength="120"
                   required
-                  placeholder="siz@example.com"
+                  placeholder="you@example.com"
                 />
                 <small class="field-error" id="email-error"></small>
               </label>
               <label class="field">
-                <span>Parol</span>
+                <span>Password</span>
                 <span class="password-wrap">
                   <input
                     id="auth-password"
@@ -224,19 +224,19 @@
                     minlength="8"
                     maxlength="128"
                     required
-                    placeholder="Kamida 8 ta belgi"
+                    placeholder="At least 8 characters"
                   />
-                  <button class="icon-button password-toggle" type="button" aria-label="Parolni ko‘rsatish">
+                  <button class="icon-button password-toggle" type="button" aria-label="Show password">
                     <svg aria-hidden="true"><use href="#i-eye"></use></svg>
                   </button>
                 </span>
-                <span class="strength signup-only" hidden aria-label="Parol kuchi">
+                <span class="strength signup-only" hidden aria-label="Password strength">
                   <span></span><span></span><span></span><span></span>
                 </span>
                 <small class="field-error" id="password-error"></small>
               </label>
               <label class="field signup-only" hidden>
-                <span>Parolni tasdiqlang</span>
+                <span>Confirm password</span>
                 <span class="password-wrap">
                   <input
                     id="auth-confirm"
@@ -244,23 +244,23 @@
                     type="password"
                     autocomplete="new-password"
                     maxlength="128"
-                    placeholder="Parolni qayta kiriting"
+                    placeholder="Re-enter your password"
                   />
-                  <button class="icon-button password-toggle" type="button" aria-label="Parolni ko‘rsatish">
+                  <button class="icon-button password-toggle" type="button" aria-label="Show password">
                     <svg aria-hidden="true"><use href="#i-eye"></use></svg>
                   </button>
                 </span>
                 <small class="field-error" id="confirm-error"></small>
               </label>
               <p class="form-status" id="auth-status" role="alert" aria-live="polite"></p>
-              <button class="button button-primary auth-submit" type="submit">Kirish</button>
+              <button class="button button-primary auth-submit" type="submit">Log in</button>
               <button class="button button-quiet" type="button" id="guest-button">
-                Mehmon sifatida davom etish
+                Continue as guest
               </button>
             </form>
             <p class="privacy-note">
               <svg aria-hidden="true"><use href="#i-lock"></use></svg>
-              Profil faqat shu qurilmada saqlanadi
+              Your profile is stored only on this device
             </p>
           </div>
         </div>
@@ -268,7 +268,7 @@
     </section>
 
     <div class="app-shell" id="app-shell" hidden>
-      <aside class="dock glass liquid-filter" aria-label="Asosiy navigatsiya">
+      <aside class="dock glass liquid-filter" aria-label="Main navigation">
         <a class="dock-brand" href="#dashboard" data-view-link="dashboard" aria-label="CompuSAT">
           C
         </a>
@@ -284,40 +284,40 @@
             <svg><use href="#i-calculator"></use></svg><span>Math test</span>
           </button>
           <button class="dock-item" data-view="skills">
-            <svg><use href="#i-spark"></use></svg><span>Ko‘nikmalar</span>
+            <svg><use href="#i-spark"></use></svg><span>Skills</span>
           </button>
           <button class="dock-item" data-view="mistakes">
-            <svg><use href="#i-flag"></use></svg><span>Xatolar</span>
+            <svg><use href="#i-flag"></use></svg><span>Mistakes</span>
           </button>
           <button class="dock-item" data-view="quiz">
             <svg><use href="#i-check"></use></svg><span>Quiz</span>
           </button>
           <button class="dock-item" data-view="vocabulary">
-            <svg><use href="#i-book"></use></svg><span>Lug‘at</span>
+            <svg><use href="#i-book"></use></svg><span>Vocabulary</span>
           </button>
           <button class="dock-item" data-view="progress">
             <svg><use href="#i-chart"></use></svg><span>Progress</span>
           </button>
           <button class="dock-item" data-view="profile">
-            <svg><use href="#i-user"></use></svg><span>Profil</span>
+            <svg><use href="#i-user"></use></svg><span>Profile</span>
           </button>
         </nav>
       </aside>
 
       <header class="app-header">
         <div>
-          <p class="eyebrow" id="view-kicker">Bugungi fokus</p>
+          <p class="eyebrow" id="view-kicker">Today’s focus</p>
           <h1 id="view-title">Dashboard</h1>
         </div>
         <div class="header-actions">
-          <button class="command-trigger" type="button" aria-label="Buyruqlar palitrasini ochish">
+          <button class="command-trigger" type="button" aria-label="Open command palette">
             <svg><use href="#i-search"></use></svg>
-            <span>Qidirish</span><kbd>⌘ K</kbd>
+            <span>Search</span><kbd>⌘ K</kbd>
           </button>
-          <button class="icon-button theme-toggle" type="button" aria-label="Mavzuni almashtirish">
+          <button class="icon-button theme-toggle" type="button" aria-label="Toggle theme">
             <svg><use href="#i-sun"></use></svg>
           </button>
-          <button class="avatar-button" type="button" data-view="profile" aria-label="Profil">
+          <button class="avatar-button" type="button" data-view="profile" aria-label="Profile">
             <span id="avatar-initial">M</span>
           </button>
         </div>
@@ -328,34 +328,34 @@
           <div class="dashboard-lead">
             <div>
               <p class="date-label" id="today-label"></p>
-              <h2 id="dashboard-heading"><span id="greeting-name">Salom</span>, maqsadga yana bir qadam.</h2>
-              <p>Bugungi qisqa rejangiz tayyor. Eng muhim vazifadan boshlang.</p>
+              <h2 id="dashboard-heading"><span id="greeting-name">Hello</span>, one step closer to your goal.</h2>
+              <p>Your short plan for today is ready. Start with the most important task.</p>
             </div>
             <button class="button button-primary" type="button" data-view="roadmap">
-              Rejani davom ettirish
+              Continue plan
               <svg><use href="#i-chevron"></use></svg>
             </button>
           </div>
 
           <div class="bento">
             <article class="tile tile-countdown glass spotlight tilt">
-              <div class="tile-head"><span>Testgacha</span><span class="status-dot"></span></div>
-              <div class="flip-count" id="countdown-digits" aria-label="Testgacha qolgan kunlar">
-                <span>—</span><span>—</span><small>kun</small>
+              <div class="tile-head"><span>Days until test</span><span class="status-dot"></span></div>
+              <div class="flip-count" id="countdown-digits" aria-label="Days left until the test">
+                <span>—</span><span>—</span><small>days</small>
               </div>
-              <p id="countdown-date-label">Imtihon sanasi · Digital SAT</p>
+              <p id="countdown-date-label">Exam date · Digital SAT</p>
             </article>
 
             <article class="tile tile-progress glass spotlight tilt">
-              <div class="tile-head"><span>Umumiy progress</span><span id="overall-progress-label">0%</span></div>
-              <div class="progress-ring" aria-label="Umumiy bajarilish foizi">
+              <div class="tile-head"><span>Overall progress</span><span id="overall-progress-label">0%</span></div>
+              <div class="progress-ring" aria-label="Overall completion percentage">
                 <svg viewBox="0 0 120 120" aria-hidden="true">
                   <circle class="ring-track" cx="60" cy="60" r="49" />
                   <circle class="ring-value" id="overall-ring-value" cx="60" cy="60" r="49" />
                 </svg>
                 <strong id="overall-progress-count" data-count="0">0</strong>
               </div>
-              <p id="overall-progress-sub">Roadmap va kunlik vazifalar asosida</p>
+              <p id="overall-progress-sub">Based on your roadmap and daily tasks</p>
             </article>
 
             <article class="tile tile-streak solid-card tilt">
@@ -365,20 +365,20 @@
                   <path d="M33 40c8 7 9 17 3 23-6 5-16 1-16-7 0-6 5-10 9-15 0 5 2 7 4 9 2-3 2-7 0-10Z" />
                 </svg>
               </div>
-              <div><strong><span id="streak-days" data-count="1">1</span> kun</strong><p id="best-streak-label">Eng yaxshi streak: 1 kun</p></div>
+              <div><strong><span id="streak-days" data-count="1">1</span> days</strong><p id="best-streak-label">Best streak: 1 day</p></div>
             </article>
 
             <article class="tile tile-tasks glass spotlight">
-              <div class="tile-head"><span>Bugungi vazifalar</span><span id="task-ratio">0 / 3</span></div>
+              <div class="tile-head"><span>Today’s tasks</span><span id="task-ratio">0 / 3</span></div>
               <div id="dashboard-tasks-list">
-                <label class="task"><input type="checkbox" /><span></span><b>12 ta algebra savoli</b><small>18 daq.</small></label>
-                <label class="task"><input type="checkbox" /><span></span><b>Transitions mini quiz</b><small>10 daq.</small></label>
-                <label class="task"><input type="checkbox" /><span></span><b>20 ta yangi so‘z</b><small>15 daq.</small></label>
+                <label class="task"><input type="checkbox" /><span></span><b>12 algebra questions</b><small>18 min.</small></label>
+                <label class="task"><input type="checkbox" /><span></span><b>Transitions mini quiz</b><small>10 min.</small></label>
+                <label class="task"><input type="checkbox" /><span></span><b>20 new words</b><small>15 min.</small></label>
               </div>
             </article>
 
             <article class="tile tile-score glass spotlight tilt">
-              <div class="tile-head"><span>Taxminiy ball</span><span class="score-change" id="score-delta">Yangi</span></div>
+              <div class="tile-head"><span>Estimated score</span><span class="score-change" id="score-delta">New</span></div>
               <div class="score-total"><strong id="total-sat-score" data-count="1000">1000</strong><small>/ 1600</small></div>
               <div class="score-gauge">
                 <span class="gauge-fill" id="total-gauge-fill"></span>
@@ -388,8 +388,8 @@
             </article>
 
             <article class="tile tile-trend solid-card">
-              <div class="tile-head"><span>Ball trendi</span><span id="trend-span-label">Oxirgi natijalar</span></div>
-              <svg class="trend-chart" id="dash-trend-svg" viewBox="0 0 440 120" role="img" aria-label="Ball o‘sish trendi">
+              <div class="tile-head"><span>Score trend</span><span id="trend-span-label">Recent results</span></div>
+              <svg class="trend-chart" id="dash-trend-svg" viewBox="0 0 440 120" role="img" aria-label="Score growth trend">
                 <path class="grid-line" d="M10 25H430M10 60H430M10 95H430" />
                 <path class="trend-area" id="dash-trend-area" d="M10 94 430 94V110H10Z" />
                 <path class="trend-line" id="dash-trend-line" d="M10 94 430 94" />
@@ -402,12 +402,12 @@
         <section class="view" data-view-panel="roadmap" aria-labelledby="roadmap-heading">
           <div class="section-heading">
             <div>
-              <p class="eyebrow" id="roadmap-eyebrow">8 haftalik AI safar</p>
-              <h2 id="roadmap-heading">SAT cho‘qqisiga shaxsiy yo‘l</h2>
-              <p>Bo‘limni tanlang va darajangizga mos 8 haftalik AI o‘quv rejasini tuzing.</p>
+              <p class="eyebrow" id="roadmap-eyebrow">8-week AI journey</p>
+              <h2 id="roadmap-heading">Your personal path to the SAT peak</h2>
+              <p>Choose a section and build an 8-week AI study plan that fits your level.</p>
             </div>
             <div class="roadmap-top-controls">
-              <div class="segmented roadmap-section-switch" id="roadmap-section-switch" role="tablist" aria-label="SAT bo‘limlari">
+              <div class="segmented roadmap-section-switch" id="roadmap-section-switch" role="tablist" aria-label="SAT sections">
                 <span class="segment-slider" aria-hidden="true"></span>
                 <button type="button" role="tab" data-roadmap-section="english" aria-selected="true">SAT English (R&amp;W)</button>
                 <button type="button" role="tab" data-roadmap-section="math" aria-selected="false">SAT Math</button>
@@ -417,10 +417,10 @@
 
           <div class="ai-status-bar glass" id="roadmap-ai-bar">
             <div class="ai-status-info">
-              <span class="tag" id="ai-mode-badge">Lokal rejim</span>
-              <p id="ai-mode-desc">Shaxsiy AI roadmap uchun Profil bo‘limidan Gemini yoki OpenAI API kalitini kiriting.</p>
+              <span class="tag" id="ai-mode-badge">Local mode</span>
+              <p id="ai-mode-desc">To use a personal AI roadmap, enter your Gemini or OpenAI API key in the Profile section.</p>
             </div>
-            <button class="button button-quiet" type="button" data-view="profile" id="open-ai-settings-btn">AI Sozlamalari</button>
+            <button class="button button-quiet" type="button" data-view="profile" id="open-ai-settings-btn">AI Settings</button>
           </div>
 
           <!-- English Section Setup -->
@@ -428,12 +428,12 @@
             <div class="roadmap-setup-head">
               <div>
                 <p class="eyebrow">SAT Reading &amp; Writing</p>
-                <h3>English Roadmap yaratish usulini tanlang</h3>
+                <h3>Choose how to create your English Roadmap</h3>
               </div>
-              <div class="segmented roadmap-path-switch" id="english-path-switch" role="tablist" aria-label="English diagnostika yo‘li">
+              <div class="segmented roadmap-path-switch" id="english-path-switch" role="tablist" aria-label="English diagnostic path">
                 <span class="segment-slider" aria-hidden="true"></span>
-                <button type="button" role="tab" data-english-path="ielts" aria-selected="true">IELTS bali bilan</button>
-                <button type="button" role="tab" data-english-path="mock" aria-selected="false">54 savolli Mock Test</button>
+                <button type="button" role="tab" data-english-path="ielts" aria-selected="true">With IELTS score</button>
+                <button type="button" role="tab" data-english-path="mock" aria-selected="false">54-question Mock Test</button>
               </div>
             </div>
 
@@ -444,36 +444,36 @@
                   <input id="roadmap-ielts-score" type="number" min="0" max="9" step="0.5" inputmode="decimal" placeholder="6.5" />
                 </label>
                 <label class="field">
-                  <span>Maqsad R&amp;W balli (500–800)</span>
+                  <span>Target R&amp;W score (500–800)</span>
                   <input id="roadmap-english-target" type="number" min="500" max="800" step="10" value="720" />
                 </label>
               </div>
               <p class="field-error" id="roadmap-ielts-error" role="alert"></p>
               <div class="roadmap-actions">
                 <button class="button button-primary" type="submit" id="generate-ielts-roadmap">
-                  AI bilan English Roadmap tuzish
+                  Build English Roadmap with AI
                 </button>
-                <span class="helper-note" id="ielts-estimate-hint">IELTS balingiz SAT R&amp;W shkalasiga (200–800) o‘giriladi.</span>
+                <span class="helper-note" id="ielts-estimate-hint">Your IELTS score is converted to the SAT R&amp;W scale (200–800).</span>
               </div>
             </form>
 
             <div class="roadmap-path-panel" id="roadmap-mock-panel" hidden>
               <div class="mock-intro-grid">
                 <div>
-                  <h4>Digital SAT English Mock Test (54 savol)</h4>
-                  <p>Real Digital SAT Reading &amp; Writing formatida: 2 ta modul, har birida 27 tadan jami 54 ta savol (32 daqiqa / modul). Craft &amp; Structure, Information &amp; Ideas, Conventions va Expression yo‘nalishlari tekshiriladi.</p>
+                  <h4>Digital SAT English Mock Test (54 questions)</h4>
+                  <p>In the real Digital SAT Reading &amp; Writing format: 2 modules, 27 questions each, 54 in total (32 minutes per module). It tests Craft &amp; Structure, Information &amp; Ideas, Conventions, and Expression of Ideas.</p>
                   <div class="week-meta">
-                    <span>2 modul × 27 savol</span>
-                    <span>64 daqiqa</span>
-                    <span>200–800 ball</span>
+                    <span>2 modules × 27 questions</span>
+                    <span>64 minutes</span>
+                    <span>200–800 score</span>
                   </div>
                 </div>
                 <div class="mock-launch-box">
-                  <div class="mock-last-summary" id="mock-last-summary">Hali 54 savolli mock test topshirilmagan.</div>
+                  <div class="mock-last-summary" id="mock-last-summary">No 54-question mock test has been taken yet.</div>
                   <div class="roadmap-actions">
-                    <button class="button button-primary" type="button" id="start-english-mock">54 savolli Mock Testni boshlash</button>
-                    <button class="button button-quiet" type="button" id="regen-mock-roadmap" hidden>Mock natijadan AI Roadmap tuzish</button>
-                    <button class="button button-quiet" type="button" id="view-last-mock" hidden>Oxirgi natijani ko‘rish</button>
+                    <button class="button button-primary" type="button" id="start-english-mock">Start the 54-question Mock Test</button>
+                    <button class="button button-quiet" type="button" id="regen-mock-roadmap" hidden>Build AI Roadmap from mock result</button>
+                    <button class="button button-quiet" type="button" id="view-last-mock" hidden>View last result</button>
                   </div>
                 </div>
               </div>
@@ -485,23 +485,23 @@
             <div class="roadmap-setup-head">
               <div>
                 <p class="eyebrow">SAT Math</p>
-                <h3>SAT Math Mock asosida shaxsiy reja</h3>
-                <p class="helper-note">44 savolli SAT Math Mock testi (2 modul × 22 savol, 35 daqiqa / modul) Algebra, Advanced Math, Problem-Solving &amp; Data Analysis va Geometry &amp; Trigonometry bo‘yicha kuchli va zaif tomonlaringizni aniqlaydi.</p>
+                <h3>Personal plan based on your SAT Math Mock</h3>
+                <p class="helper-note">The 44-question SAT Math Mock test (2 modules × 22 questions, 35 minutes per module) identifies your strengths and weaknesses across Algebra, Advanced Math, Problem-Solving &amp; Data Analysis, and Geometry &amp; Trigonometry.</p>
               </div>
             </div>
             <div class="inline-fields">
               <div class="score-pill-box">
-                <span>Joriy Math natijangiz</span>
-                <strong id="roadmap-math-current-score">Topshirilmagan</strong>
+                <span>Your current Math score</span>
+                <strong id="roadmap-math-current-score">Not taken</strong>
               </div>
               <label class="field">
-                <span>Maqsad Math balli (500–800)</span>
+                <span>Target Math score (500–800)</span>
                 <input id="roadmap-math-target" type="number" min="500" max="800" step="10" value="760" />
               </label>
             </div>
             <div class="roadmap-actions">
-              <button class="button button-primary" type="button" id="start-math-from-roadmap">44 savolli SAT Math Mock testini boshlash</button>
-              <button class="button button-quiet" type="button" id="generate-math-roadmap">AI bilan Math Roadmap tuzish</button>
+              <button class="button button-primary" type="button" id="start-math-from-roadmap">Start the 44-question SAT Math Mock test</button>
+              <button class="button button-quiet" type="button" id="generate-math-roadmap">Build Math Roadmap with AI</button>
             </div>
           </div>
 
@@ -510,10 +510,10 @@
             <div class="roadmap-summary-head">
               <div>
                 <span class="tag" id="roadmap-source-tag">English · IELTS</span>
-                <h3 id="roadmap-plan-title">Shaxsiy 8 haftalik reja</h3>
+                <h3 id="roadmap-plan-title">Personal 8-week plan</h3>
               </div>
               <div class="roadmap-score-badge">
-                <span id="roadmap-score-caption">Taxminiy → Maqsad</span>
+                <span id="roadmap-score-caption">Estimated → Target</span>
                 <strong id="roadmap-score-range">610 → 720</strong>
               </div>
             </div>
@@ -522,12 +522,12 @@
           </div>
 
           <div class="journey-legend-row">
-            <div class="journey-legend"><span><i class="done"></i>Bajarildi</span><span><i class="current"></i>Hozir</span><span><i></i>Keyin</span></div>
-            <span class="helper-note" id="roadmap-map-hint">Hafta tugmasini bosib vazifalarni belgilang</span>
+            <div class="journey-legend"><span><i class="done"></i>Done</span><span><i class="current"></i>Now</span><span><i></i>Later</span></div>
+            <span class="helper-note" id="roadmap-map-hint">Click a week button to mark tasks</span>
           </div>
 
           <div class="journey-card solid-card">
-            <svg class="journey-map" viewBox="0 0 1050 520" role="img" aria-label="Sakkiz haftalik o‘quv yo‘li">
+            <svg class="journey-map" viewBox="0 0 1050 520" role="img" aria-label="Eight-week study path">
               <path class="journey-shadow" d="M75 430C195 498 269 396 238 318S365 191 461 270s171 55 169-52S789 74 970 110" />
               <path class="journey-path" d="M75 430C195 498 269 396 238 318S365 191 461 270s171 55 169-52S789 74 970 110" />
               <path class="journey-done" id="journey-done-path" d="M75 430C195 498 269 396 238 318S365 191 461 270s171 55 169-52S789 74 970 110" />
@@ -546,9 +546,9 @@
                 <path class="avatar-leg" d="M28 73l-5 20M45 73l7 20" />
               </g>
             </svg>
-            <div class="map-label label-one">1-hafta: Boshlanish</div>
-            <div class="map-label label-current" id="map-current-label">Hozirgi bosqich<br /><strong>Rejani tanlang</strong></div>
-            <div class="map-label label-goal" id="map-goal-label">8-hafta: Maqsad</div>
+            <div class="map-label label-one">Week 1: Start</div>
+            <div class="map-label label-current" id="map-current-label">Current stage<br /><strong>Choose a plan</strong></div>
+            <div class="map-label label-goal" id="map-goal-label">Week 8: Goal</div>
           </div>
 
           <div class="roadmap-weeks-grid" id="roadmap-weeks-grid"></div>
@@ -560,13 +560,13 @@
               <span class="question-number" id="mock-question-number">1 / 27</span>
               <strong id="mock-heading">SAT English Mock · Modul 1</strong>
             </div>
-            <button class="timer" type="button" id="mock-timer-toggle" aria-label="Taymerni yashirish">
+            <button class="timer" type="button" id="mock-timer-toggle" aria-label="Hide timer">
               <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" /><path d="M22 4a18 18 0 0 1 15 28" /></svg>
               <span id="mock-timer-value">32:00</span>
             </button>
             <div class="math-tools">
-              <button class="icon-button" type="button" id="mock-mark-review" aria-label="Ko‘rib chiqish uchun belgilash"><svg><use href="#i-flag"></use></svg></button>
-              <button class="button button-quiet" type="button" id="mock-exit-btn">Roadmapga qaytish</button>
+              <button class="icon-button" type="button" id="mock-mark-review" aria-label="Mark for review"><svg><use href="#i-flag"></use></svg></button>
+              <button class="button button-quiet" type="button" id="mock-exit-btn">Back to Roadmap</button>
             </div>
           </div>
 
@@ -574,38 +574,38 @@
             <div class="question-copy mock-passage-pane">
               <div class="mock-meta-row">
                 <p class="eyebrow" id="mock-question-domain">Craft and Structure</p>
-                <span class="tag" id="mock-module-badge">1-modul · 1–27</span>
+                <span class="tag" id="mock-module-badge">Module 1 · 1–27</span>
               </div>
               <div class="mock-passage" id="mock-passage"></div>
               <h2 id="mock-question-text"></h2>
             </div>
             <div class="mock-answers-pane">
-              <div class="answer-list" id="mock-answer-list" role="radiogroup" aria-label="Javob variantlari"></div>
+              <div class="answer-list" id="mock-answer-list" role="radiogroup" aria-label="Answer choices"></div>
             </div>
             <div class="question-controls">
-              <button class="button button-quiet" type="button" id="mock-eliminate-toggle">Variantlarni o‘chirish</button>
+              <button class="button button-quiet" type="button" id="mock-eliminate-toggle">Eliminate choices</button>
               <p id="mock-question-feedback" role="status" aria-live="polite"></p>
               <div class="mock-nav-buttons">
-                <button class="button button-quiet" type="button" id="mock-prev-question">Oldingi</button>
-                <button class="button button-primary" type="button" id="mock-next-question">Keyingi savol</button>
+                <button class="button button-quiet" type="button" id="mock-prev-question">Previous</button>
+                <button class="button button-primary" type="button" id="mock-next-question">Next question</button>
               </div>
             </div>
           </div>
 
-          <div class="question-nav mock-question-nav glass" id="mock-question-nav" aria-label="Mock savollar navigatsiyasi"></div>
+          <div class="question-nav mock-question-nav glass" id="mock-question-nav" aria-label="Mock question navigation"></div>
 
           <div class="math-results solid-card" id="mock-module-break" hidden>
-            <p class="eyebrow">1-modul yakunlandi</p>
-            <h2>2-modulga tayyormisiz?</h2>
-            <p class="helper-note">1-moduldagi 27 ta savol saqlandi. Endi 2-modul (27 savol · 32 daqiqa) boshlanadi.</p>
-            <button class="button button-primary" type="button" id="mock-start-module-2">2-modulni boshlash</button>
+            <p class="eyebrow">Module 1 complete</p>
+            <h2>Ready for Module 2?</h2>
+            <p class="helper-note">All 27 questions from Module 1 are saved. Module 2 (27 questions · 32 minutes) starts now.</p>
+            <button class="button button-primary" type="button" id="mock-start-module-2">Start Module 2</button>
           </div>
 
           <div class="math-results solid-card" id="mock-results" hidden>
             <div>
-              <p class="eyebrow">54 savolli English Mock yakunlandi</p>
+              <p class="eyebrow">54-question English Mock complete</p>
               <h2><span id="mock-result-score">0</span> <small class="score-unit">/ 800</small></h2>
-              <p id="mock-raw-summary">0 / 54 to‘g‘ri javob</p>
+              <p id="mock-raw-summary">0 / 54 correct answers</p>
             </div>
             <div class="domain-bars">
               <label>Craft &amp; Structure <span id="mock-bar-label-craft">0%</span> <span><i data-mock-bar="craft"></i></span></label>
@@ -613,13 +613,13 @@
               <label>Standard English Conventions <span id="mock-bar-label-conventions">0%</span> <span><i data-mock-bar="conventions"></i></span></label>
               <label>Expression of Ideas <span id="mock-bar-label-expression">0%</span> <span><i data-mock-bar="expression"></i></span></label>
             </div>
-            <div class="result-gauge" aria-label="English R&W balli o‘lchovi">
+            <div class="result-gauge" aria-label="English R&W score gauge">
               <span></span><i id="mock-result-needle"></i><b>200</b><b>800</b>
             </div>
             <div class="roadmap-actions roadmap-actions-center">
-              <button class="button button-primary" type="button" id="mock-build-roadmap">AI Roadmap yaratish</button>
-              <button class="button button-quiet" type="button" id="mock-ai-analyze">AI bilan xatolarni tahlil qilish</button>
-              <button class="button button-quiet" type="button" id="retry-mock">Qayta topshirish</button>
+              <button class="button button-primary" type="button" id="mock-build-roadmap">Build AI Roadmap</button>
+              <button class="button button-quiet" type="button" id="mock-ai-analyze">Analyze mistakes with AI</button>
+              <button class="button button-quiet" type="button" id="retry-mock">Retake</button>
             </div>
             <div class="ai-analysis-box solid-card" id="mock-ai-analysis" hidden></div>
             <div class="error-review" id="mock-error-review"></div>
@@ -632,48 +632,48 @@
               <span class="question-number" id="math-question-number">1 / 22</span>
               <strong id="math-heading">SAT Math Mock · Modul 1</strong>
             </div>
-            <button class="timer" type="button" id="timer-toggle" aria-label="Taymerni yashirish">
+            <button class="timer" type="button" id="timer-toggle" aria-label="Hide timer">
               <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" /><path d="M22 4a18 18 0 0 1 15 28" /></svg>
               <span id="timer-value">35:00</span>
             </button>
             <div class="math-tools">
-              <button class="icon-button" type="button" id="mark-review" aria-label="Ko‘rib chiqish uchun belgilash"><svg><use href="#i-flag"></use></svg></button>
+              <button class="icon-button" type="button" id="mark-review" aria-label="Mark for review"><svg><use href="#i-flag"></use></svg></button>
               <a class="button button-quiet desmos-link" href="https://www.desmos.com/calculator" target="_blank" rel="noopener noreferrer">Desmos</a>
               <a class="button button-quiet bluebook-link" href="https://bluebook.collegeboard.org/" target="_blank" rel="noopener noreferrer">Bluebook</a>
-              <button class="button button-quiet" type="button" id="math-exit-btn">Roadmapga qaytish</button>
+              <button class="button button-quiet" type="button" id="math-exit-btn">Back to Roadmap</button>
             </div>
           </div>
           <div class="question-stage solid-card" id="question-stage">
             <div class="question-copy">
               <div class="mock-meta-row">
                 <p class="eyebrow" id="question-domain">Algebra</p>
-                <span class="tag" id="math-module-badge">1-modul · 1–22</span>
+                <span class="tag" id="math-module-badge">Module 1 · 1–22</span>
               </div>
               <h2 id="question-text"></h2>
               <p id="question-support" hidden></p>
             </div>
-            <div class="answer-list" id="answer-list" role="radiogroup" aria-label="Javob variantlari"></div>
+            <div class="answer-list" id="answer-list" role="radiogroup" aria-label="Answer choices"></div>
             <div class="question-controls">
-              <button class="button button-quiet" type="button" id="eliminate-toggle">Variantlarni o‘chirish</button>
+              <button class="button button-quiet" type="button" id="eliminate-toggle">Eliminate choices</button>
               <p id="question-feedback" role="status" aria-live="polite"></p>
               <div class="mock-nav-buttons">
-                <button class="button button-quiet" type="button" id="prev-question">Oldingi</button>
-                <button class="button button-primary" type="button" id="next-question">Keyingi savol</button>
+                <button class="button button-quiet" type="button" id="prev-question">Previous</button>
+                <button class="button button-primary" type="button" id="next-question">Next question</button>
               </div>
             </div>
           </div>
-          <div class="question-nav glass" id="question-nav" aria-label="Savollar navigatsiyasi"></div>
+          <div class="question-nav glass" id="question-nav" aria-label="Question navigation"></div>
           <div class="math-results solid-card" id="math-module-break" hidden>
-            <p class="eyebrow">1-modul yakunlandi</p>
-            <h2>2-modulga tayyormisiz?</h2>
-            <p class="helper-note">1-moduldagi 22 ta savol saqlandi. Endi 2-modul (22 savol · 35 daqiqa) boshlanadi.</p>
-            <button class="button button-primary" type="button" id="math-start-module-2">2-modulni boshlash</button>
+            <p class="eyebrow">Module 1 complete</p>
+            <h2>Ready for Module 2?</h2>
+            <p class="helper-note">All 22 questions from Module 1 are saved. Module 2 (22 questions · 35 minutes) starts now.</p>
+            <button class="button button-primary" type="button" id="math-start-module-2">Start Module 2</button>
           </div>
           <div class="math-results solid-card" id="math-results" hidden>
             <div>
-              <p class="eyebrow">44 savolli SAT Math Mock yakunlandi</p>
+              <p class="eyebrow">44-question SAT Math Mock complete</p>
               <h2><span id="result-score">0</span> <small class="score-unit">/ 800</small></h2>
-              <p id="math-raw-summary">0 / 44 to‘g‘ri javob</p>
+              <p id="math-raw-summary">0 / 44 correct answers</p>
             </div>
             <div class="domain-bars">
               <label>Algebra <span id="math-bar-label-algebra">0%</span> <span><i data-domain-bar="algebra"></i></span></label>
@@ -681,13 +681,13 @@
               <label>Problem-Solving &amp; Data Analysis <span id="math-bar-label-data">0%</span> <span><i data-domain-bar="data"></i></span></label>
               <label>Geometry &amp; Trigonometry <span id="math-bar-label-geometry">0%</span> <span><i data-domain-bar="geometry"></i></span></label>
             </div>
-            <div class="result-gauge" aria-label="Math balli o‘lchovi">
+            <div class="result-gauge" aria-label="Math score gauge">
               <span></span><i id="result-needle"></i><b>200</b><b>800</b>
             </div>
             <div class="roadmap-actions roadmap-actions-center">
-              <button class="button button-primary" type="button" id="math-build-roadmap">AI Math Roadmap yaratish</button>
-              <button class="button button-quiet" type="button" id="math-ai-analyze">AI bilan xatolarni tahlil qilish</button>
-              <button class="button button-quiet" type="button" id="retry-math">Qayta topshirish</button>
+              <button class="button button-primary" type="button" id="math-build-roadmap">Build AI Math Roadmap</button>
+              <button class="button button-quiet" type="button" id="math-ai-analyze">Analyze mistakes with AI</button>
+              <button class="button button-quiet" type="button" id="retry-math">Retake</button>
             </div>
             <div class="ai-analysis-box solid-card" id="math-ai-analysis" hidden></div>
             <div class="error-review" id="error-review"></div>
@@ -695,96 +695,96 @@
         </section>
 
         <section class="view" data-view-panel="skills" aria-labelledby="skills-heading">
-          <div class="section-heading"><div><p class="eyebrow">IELTS &amp; SAT R&amp;W</p><h2 id="skills-heading">English ko‘nikmalar diagnostikasi</h2><p>IELTS balingizni kiriting yoki 54 savolli English Mock test topshirib Reading &amp; Writing rejangizni yangilang.</p></div></div>
+          <div class="section-heading"><div><p class="eyebrow">IELTS &amp; SAT R&amp;W</p><h2 id="skills-heading">English skills diagnostic</h2><p>Enter your IELTS score or take the 54-question English Mock test to update your Reading &amp; Writing plan.</p></div></div>
           <div class="split-layout">
             <form class="solid-card diagnostic-form" id="ielts-form">
               <label class="field"><span>IELTS overall band</span><input id="ielts-score" type="number" min="0" max="9" step=".5" inputmode="decimal" placeholder="6.5" /></label>
               <p id="ielts-error" class="field-error" role="alert"></p>
               <div class="roadmap-actions">
-                <button class="button button-primary" type="submit">AI English Roadmap yaratish</button>
-                <button class="button button-quiet" type="button" id="skills-launch-mock">54 savolli Mock Test</button>
+                <button class="button button-primary" type="submit">Build AI English Roadmap</button>
+                <button class="button button-quiet" type="button" id="skills-launch-mock">54-question Mock Test</button>
               </div>
             </form>
             <div class="solid-card diagnostic-result" id="ielts-result">
               <svg class="empty-illustration" viewBox="0 0 180 120" aria-hidden="true"><path d="M25 95c25-42 47-64 70-66 20-2 34 15 60 58" /><circle cx="95" cy="29" r="9" /><path d="M25 95h130M54 72l14 8 18-26" /></svg>
-              <h3>Shaxsiy reja tayyor emas</h3><p>IELTS balingizni kiriting yoki 54 savolli Mock Test yeching — natija Roadmap bilan sinxronlanadi.</p>
+              <h3>Your personal plan is not ready</h3><p>Enter your IELTS score or take the 54-question Mock Test — the result syncs with your Roadmap.</p>
             </div>
           </div>
         </section>
 
         <section class="view" data-view-panel="mistakes" aria-labelledby="mistakes-heading">
-          <div class="section-heading"><div><p class="eyebrow">Tahlil</p><h2 id="mistakes-heading">Xatolar daftari</h2><p>Xatoni yozish — uni qayta takrorlamaslikning eng qisqa yo‘li.</p></div><button class="button button-primary" type="button" id="add-mistake">Xato qo‘shish</button></div>
+          <div class="section-heading"><div><p class="eyebrow">Analysis</p><h2 id="mistakes-heading">Mistake log</h2><p>Writing down a mistake is the fastest way to avoid repeating it.</p></div><button class="button button-primary" type="button" id="add-mistake">Add mistake</button></div>
           <div class="mistake-grid" id="mistake-list">
-            <article class="solid-card mistake-card"><span class="tag warning">Transitions</span><h3>“However” va “therefore” vazifasi</h3><p>Qarama-qarshilik o‘rniga natija bog‘lovchisini tanlaganman.</p><small>2 kun oldin · R&amp;W</small></article>
-            <article class="solid-card mistake-card"><span class="tag">Linear equations</span><h3>Manfiy ishorani yo‘qotish</h3><p>Tenglamaning ikki tomonini −2 ga bo‘lishda ishorani tekshirish kerak.</p><small>4 kun oldin · Math</small></article>
+            <article class="solid-card mistake-card"><span class="tag warning">Transitions</span><h3>The roles of “however” and “therefore”</h3><p>I chose a result connector instead of a contrast one.</p><small>2 days ago · R&amp;W</small></article>
+            <article class="solid-card mistake-card"><span class="tag">Linear equations</span><h3>Losing a negative sign</h3><p>When dividing both sides of an equation by −2, double-check the sign.</p><small>4 days ago · Math</small></article>
           </div>
         </section>
 
         <section class="view" data-view-panel="quiz" aria-labelledby="quiz-heading">
-          <div class="section-heading"><div><p class="eyebrow">5 daqiqalik mashq</p><h2 id="quiz-heading">Kunlik mini quiz</h2><p>Har kuni yangilanuvchi SAT Math va R&amp;W savollari.</p></div></div>
+          <div class="section-heading"><div><p class="eyebrow">5-minute practice</p><h2 id="quiz-heading">Daily mini quiz</h2><p>SAT Math and R&amp;W questions refreshed every day.</p></div></div>
           <div class="quiz-card solid-card" id="daily-quiz-card">
             <div class="quiz-head-row">
-              <span class="tag" id="quiz-counter">Savol 1 / 5</span>
-              <span class="helper-note" id="quiz-score-badge">Natija: 0 / 0</span>
+              <span class="tag" id="quiz-counter">Question 1 / 5</span>
+              <span class="helper-note" id="quiz-score-badge">Score: 0 / 0</span>
             </div>
-            <h2 id="quiz-question-text">3(x − 2) = 15 bo‘lsa, x ning qiymati nechaga teng?</h2>
+            <h2 id="quiz-question-text">If 3(x − 2) = 15, what is the value of x?</h2>
             <div class="quiz-options" id="quiz-options"></div>
             <p class="helper-note mt-4" id="quiz-feedback"></p>
             <div class="roadmap-actions mt-4">
-              <button class="button button-primary" type="button" id="quiz-next-btn" hidden>Keyingi savol</button>
-              <button class="button button-quiet" type="button" id="quiz-restart-btn" hidden>Qayta boshlash</button>
+              <button class="button button-primary" type="button" id="quiz-next-btn" hidden>Next question</button>
+              <button class="button button-quiet" type="button" id="quiz-restart-btn" hidden>Restart</button>
             </div>
           </div>
         </section>
 
         <section class="view" data-view-panel="vocabulary" aria-labelledby="vocabulary-heading">
-          <div class="section-heading"><div><p class="eyebrow">So‘z boyligi</p><h2 id="vocabulary-heading">Lug‘at</h2><p>Kontekst bilan o‘rganilgan so‘zlar uzoqroq esda qoladi.</p></div><button class="button button-primary" type="button" id="add-word">So‘z qo‘shish</button></div>
+          <div class="section-heading"><div><p class="eyebrow">Vocabulary</p><h2 id="vocabulary-heading">Vocabulary</h2><p>Words learned in context stay with you longer.</p></div><button class="button button-primary" type="button" id="add-word">Add word</button></div>
           <div class="vocab-layout">
             <article class="word-card glass spotlight" id="vocab-active-card">
-              <span>Bugungi so‘z</span>
+              <span>Word of the day</span>
               <h2 id="vocab-word">substantiate</h2>
               <p class="pronunciation" id="vocab-pron">/səbˈstan(t)SHēˌāt/ · verb</p>
-              <p id="vocab-meaning">Dalil yoki fakt bilan tasdiqlamoq.</p>
+              <p id="vocab-meaning">To support with evidence or facts.</p>
               <blockquote id="vocab-example">“The author uses data to substantiate the central claim.”</blockquote>
-              <button class="button button-primary" type="button" id="vocab-learned-btn">O‘rgandim</button>
+              <button class="button button-primary" type="button" id="vocab-learned-btn">I learned it</button>
             </article>
             <div class="solid-card word-list">
-              <h3>Takrorlash navbati</h3>
+              <h3>Review queue</h3>
               <div id="vocab-queue-list"></div>
             </div>
           </div>
         </section>
 
         <section class="view" data-view-panel="progress" aria-labelledby="progress-heading">
-          <div class="section-heading"><div><p class="eyebrow">Oxirgi 30 kun</p><h2 id="progress-heading">Progress tahlili</h2><p>Barqaror odatlar ball o‘sishidan oldin ko‘rinadi.</p></div></div>
+          <div class="section-heading"><div><p class="eyebrow">Last 30 days</p><h2 id="progress-heading">Progress analysis</h2><p>Consistent habits show up before score gains.</p></div></div>
           <div class="progress-layout">
             <article class="solid-card large-chart">
-              <div class="tile-head"><span>Taxminiy SAT balli</span><strong id="progress-total-score">1000</strong></div>
-              <svg id="progress-trend-svg" viewBox="0 0 720 260" role="img" aria-label="Ball o‘sishi">
+              <div class="tile-head"><span>Estimated SAT score</span><strong id="progress-total-score">1000</strong></div>
+              <svg id="progress-trend-svg" viewBox="0 0 720 260" role="img" aria-label="Score growth">
                 <path class="grid-line" d="M30 45H690M30 105H690M30 165H690M30 225H690" />
                 <path class="trend-area" id="progress-trend-area" d="M30 210 690 210V235H30Z" />
                 <path class="trend-line" id="progress-trend-line" d="M30 210 690 210" />
               </svg>
             </article>
             <article class="solid-card activity-card">
-              <h3>Faollik</h3>
-              <div class="heatmap" id="activity-heatmap" aria-label="Oxirgi haftalardagi faollik"></div>
-              <p id="active-days-label">Bu oy 1 faol kun</p>
+              <h3>Activity</h3>
+              <div class="heatmap" id="activity-heatmap" aria-label="Activity over recent weeks"></div>
+              <p id="active-days-label">1 active day this month</p>
             </article>
           </div>
         </section>
 
         <section class="view" data-view-panel="profile" aria-labelledby="profile-heading">
-          <div class="section-heading"><div><p class="eyebrow">Hisob va sozlamalar</p><h2 id="profile-heading">Profil</h2><p>Ko‘rinish, ma’lumotlar va qurilma profilini boshqaring.</p></div></div>
+          <div class="section-heading"><div><p class="eyebrow">Account and settings</p><h2 id="profile-heading">Profile</h2><p>Manage appearance, data, and your device profile.</p></div></div>
           <div class="settings-layout">
             <div class="settings-column">
-              <article class="solid-card profile-card"><span class="profile-avatar" id="profile-initial">M</span><div><h3 id="profile-name">Mehmon</h3><p id="profile-email">Mahalliy profil</p></div></article>
+              <article class="solid-card profile-card"><span class="profile-avatar" id="profile-initial">M</span><div><h3 id="profile-name">Guest</h3><p id="profile-email">Local profile</p></div></article>
 
               <form class="solid-card ai-settings-card" id="ai-settings-form">
-                <div class="tile-head"><span>AI Sozlamalari</span><span class="tag" id="ai-settings-status-tag">Kiritilmagan</span></div>
-                <p class="helper-note">Kalitingiz faqat ushbu brauzerda (`localStorage`) saqlanadi va to‘g‘ridan-to‘g‘ri tanlangan AI provayderga yuboriladi.</p>
+                <div class="tile-head"><span>AI Settings</span><span class="tag" id="ai-settings-status-tag">Not set</span></div>
+                <p class="helper-note">Your key is stored only in this browser (`localStorage`) and is sent directly to the selected AI provider.</p>
                 <label class="field">
-                  <span>AI Provayder</span>
+                  <span>AI Provider</span>
                   <select id="ai-provider-select">
                     <option value="gemini">Google Gemini</option>
                     <option value="openai">OpenAI (ChatGPT)</option>
@@ -797,79 +797,79 @@
                 <label class="field">
                   <span>API Key</span>
                   <div class="password-wrap">
-                    <input id="ai-api-key" type="password" autocomplete="off" placeholder="AIza... yoki sk-..." />
-                    <button class="icon-button password-toggle" type="button" id="ai-key-toggle" aria-label="Kalitni ko‘rsatish">
+                    <input id="ai-api-key" type="password" autocomplete="off" placeholder="AIza... or sk-..." />
+                    <button class="icon-button password-toggle" type="button" id="ai-key-toggle" aria-label="Show key">
                       <svg><use href="#i-eye"></use></svg>
                     </button>
                   </div>
                 </label>
                 <p class="field-error" id="ai-settings-feedback" role="status"></p>
                 <div class="roadmap-actions">
-                  <button class="button button-primary" type="submit">Saqlash</button>
-                  <button class="button button-quiet" type="button" id="ai-test-btn">Ulanishni tekshirish</button>
-                  <button class="button button-quiet" type="button" id="ai-clear-btn">O‘chirish</button>
+                  <button class="button button-primary" type="submit">Save</button>
+                  <button class="button button-quiet" type="button" id="ai-test-btn">Test connection</button>
+                  <button class="button button-quiet" type="button" id="ai-clear-btn">Delete</button>
                 </div>
               </form>
 
               <form class="solid-card ai-settings-card" id="exam-goal-form">
-                <div class="tile-head"><span>Imtihon maqsadi</span><span class="tag">Dashboard</span></div>
+                <div class="tile-head"><span>Exam goal</span><span class="tag">Dashboard</span></div>
                 <div class="inline-fields">
                   <label class="field">
-                    <span>SAT imtihon sanasi</span>
+                    <span>SAT exam date</span>
                     <input id="exam-date-input" type="date" />
                   </label>
                   <label class="field">
-                    <span>Umumiy maqsad (800–1600)</span>
+                    <span>Overall goal (800–1600)</span>
                     <input id="exam-target-input" type="number" min="800" max="1600" step="10" value="1450" />
                   </label>
                 </div>
-                <button class="button button-quiet" type="submit">Maqsadni saqlash</button>
+                <button class="button button-quiet" type="submit">Save goal</button>
               </form>
             </div>
 
             <div class="solid-card settings-list">
-              <button type="button" class="setting-row theme-toggle"><span><b>Mavzu</b><small>Yorug‘ / tungi rejim</small></span><svg><use href="#i-sun"></use></svg></button>
-              <label class="setting-row"><span><b>Kamaytirilgan shaffoflik</b><small>Glass effektini o‘chirish</small></span><input type="checkbox" id="transparency-toggle" /></label>
-              <button type="button" class="setting-row" id="export-data"><span><b>Ma’lumotlarni eksport qilish</b><small>JSON nusxa yuklab olish (API kalitsiz)</small></span><svg><use href="#i-upload"></use></svg></button>
-              <label class="setting-row import-row"><span><b>Ma’lumotlarni import qilish</b><small>2 MB gacha tasdiqlangan JSON</small></span><input id="import-data" type="file" accept="application/json,.json" /><svg><use href="#i-upload"></use></svg></label>
-              <button type="button" class="setting-row danger-row" id="logout-button"><span><b>Chiqish</b><small>Joriy sessiyani yakunlash</small></span><svg><use href="#i-chevron"></use></svg></button>
+              <button type="button" class="setting-row theme-toggle"><span><b>Theme</b><small>Light / dark mode</small></span><svg><use href="#i-sun"></use></svg></button>
+              <label class="setting-row"><span><b>Reduced transparency</b><small>Turn off the glass effect</small></span><input type="checkbox" id="transparency-toggle" /></label>
+              <button type="button" class="setting-row" id="export-data"><span><b>Export data</b><small>Download a JSON copy (without API key)</small></span><svg><use href="#i-upload"></use></svg></button>
+              <label class="setting-row import-row"><span><b>Import data</b><small>Validated JSON up to 2 MB</small></span><input id="import-data" type="file" accept="application/json,.json" /><svg><use href="#i-upload"></use></svg></label>
+              <button type="button" class="setting-row danger-row" id="logout-button"><span><b>Log out</b><small>End the current session</small></span><svg><use href="#i-chevron"></use></svg></button>
             </div>
           </div>
         </section>
       </main>
 
-      <nav class="mobile-tabs glass" aria-label="Mobil navigatsiya">
-        <button class="active" data-view="dashboard"><svg><use href="#i-home"></use></svg><span>Bosh sahifa</span></button>
+      <nav class="mobile-tabs glass" aria-label="Mobile navigation">
+        <button class="active" data-view="dashboard"><svg><use href="#i-home"></use></svg><span>Home</span></button>
         <button data-view="roadmap"><svg><use href="#i-map"></use></svg><span>Roadmap</span></button>
         <button data-view="math"><svg><use href="#i-calculator"></use></svg><span>Math</span></button>
         <button data-view="progress"><svg><use href="#i-chart"></use></svg><span>Progress</span></button>
-        <button id="more-button"><svg><use href="#i-more"></use></svg><span>Ko‘proq</span></button>
+        <button id="more-button"><svg><use href="#i-more"></use></svg><span>More</span></button>
       </nav>
     </div>
 
     <dialog class="command-palette glass liquid-filter" id="command-palette" aria-labelledby="command-title">
-      <div class="command-search"><svg><use href="#i-search"></use></svg><input id="command-input" type="search" autocomplete="off" placeholder="Qayerga o‘tmoqchisiz?" aria-labelledby="command-title" /><kbd>Esc</kbd></div>
-      <h2 class="visually-hidden" id="command-title">Buyruqlar palitrasi</h2>
+      <div class="command-search"><svg><use href="#i-search"></use></svg><input id="command-input" type="search" autocomplete="off" placeholder="Where do you want to go?" aria-labelledby="command-title" /><kbd>Esc</kbd></div>
+      <h2 class="visually-hidden" id="command-title">Command palette</h2>
       <div class="command-list" role="listbox"></div>
     </dialog>
 
     <dialog class="bottom-sheet glass liquid-filter" id="more-sheet" aria-labelledby="more-title">
       <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head"><h2 id="more-title">Barcha bo‘limlar</h2><button class="icon-button dialog-close" type="button" aria-label="Yopish"><svg><use href="#i-x"></use></svg></button></div>
+      <div class="sheet-head"><h2 id="more-title">All sections</h2><button class="icon-button dialog-close" type="button" aria-label="Close"><svg><use href="#i-x"></use></svg></button></div>
       <div class="more-grid">
-        <button data-view="skills"><svg><use href="#i-spark"></use></svg><span>Ko‘nikmalar</span></button>
-        <button data-view="mistakes"><svg><use href="#i-flag"></use></svg><span>Xatolar</span></button>
+        <button data-view="skills"><svg><use href="#i-spark"></use></svg><span>Skills</span></button>
+        <button data-view="mistakes"><svg><use href="#i-flag"></use></svg><span>Mistakes</span></button>
         <button data-view="quiz"><svg><use href="#i-check"></use></svg><span>Quiz</span></button>
-        <button data-view="vocabulary"><svg><use href="#i-book"></use></svg><span>Lug‘at</span></button>
-        <button data-view="profile"><svg><use href="#i-user"></use></svg><span>Profil</span></button>
+        <button data-view="vocabulary"><svg><use href="#i-book"></use></svg><span>Vocabulary</span></button>
+        <button data-view="profile"><svg><use href="#i-user"></use></svg><span>Profile</span></button>
       </div>
     </dialog>
 
     <dialog class="bottom-sheet week-sheet glass liquid-filter" id="week-sheet" aria-labelledby="week-title">
       <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head"><div><p class="eyebrow" id="week-label">1-hafta</p><h2 id="week-title">Haftalik reja</h2></div><button class="icon-button dialog-close" type="button" aria-label="Yopish"><svg><use href="#i-x"></use></svg></button></div>
-      <p id="week-goal">Maqsad: asosiy qoidalarni aralash savollarda ishonchli qo‘llash.</p>
-      <div class="week-meta"><span id="week-hours-badge">6 soat</span><span id="week-tasks-badge">4 vazifa</span><span id="week-focus-badge">SAT</span></div>
+      <div class="sheet-head"><div><p class="eyebrow" id="week-label">Week 1</p><h2 id="week-title">Weekly plan</h2></div><button class="icon-button dialog-close" type="button" aria-label="Close"><svg><use href="#i-x"></use></svg></button></div>
+      <p id="week-goal">Goal: apply the core rules confidently in mixed questions.</p>
+      <div class="week-meta"><span id="week-hours-badge">6 hours</span><span id="week-tasks-badge">4 tasks</span><span id="week-focus-badge">SAT</span></div>
       <div class="week-tasks" id="week-tasks-list"></div>
     </dialog>
 
