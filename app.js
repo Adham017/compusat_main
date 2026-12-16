@@ -90,6 +90,7 @@
   function init() {
     if (handleGoogleRedirect()) return;
     detectCapabilities();
+    migrateLegacyStudyContent();
     initTheme();
     initPointerEffects();
     initAuth();
@@ -308,6 +309,115 @@
         }))
       : [];
     return { learnedWords, customWords };
+  }
+
+  const LEGACY_UZBEK_TEXT_RE = /[\u2018\u02bb\u02bc]|\b(?:hafta|savol|javob|natija|maqsad|mashq|vazifa|imtihon|bosqich|tahlil|shaxsiy|kerak|uchun|bilan|yoki|keyingi|avvalgi|o\u2018rgan)\b/i;
+
+  const LEGACY_MISTAKE_MAP = {
+    "\u201cHowever\u201d va \u201ctherefore\u201d vazifasi": {
+      title: "The roles of \u201chowever\u201d and \u201ctherefore\u201d",
+      note: "I chose a result connector instead of a contrast one.",
+    },
+    "Manfiy ishorani yo\u2018qotish": {
+      title: "Losing a negative sign",
+      note: "When dividing both sides of an equation by \u22122, double-check the sign.",
+    },
+  };
+
+  function planTextForLanguage(plan) {
+    if (!isPlainObject(plan)) return "";
+    const chunks = [stringValue(plan.title, 80), stringValue(plan.summary, 420)];
+    if (Array.isArray(plan.focusAreas)) {
+      chunks.push(...plan.focusAreas.filter((area) => typeof area === "string"));
+    }
+    if (Array.isArray(plan.weeks)) {
+      plan.weeks.forEach((week) => {
+        if (!isPlainObject(week)) return;
+        chunks.push(stringValue(week.title, 80), stringValue(week.goal, 200), stringValue(week.focus, 48));
+        if (Array.isArray(week.tasks)) {
+          week.tasks.forEach((task) => chunks.push(stringValue(task && task.text, 140)));
+        }
+      });
+    }
+    return chunks.join(" \n ");
+  }
+
+  function planNeedsEnglish(plan) {
+    return isPlainObject(plan) && LEGACY_UZBEK_TEXT_RE.test(planTextForLanguage(plan));
+  }
+
+  function rebuildPlanInEnglish(plan) {
+    const builder = window.CompuAI && window.CompuAI.buildLocalRoadmap;
+    if (typeof builder !== "function") return plan;
+    const section = plan.section === "math" ? "math" : "english";
+    const rebuilt = builder({
+      section,
+      source: stringValue(plan.source, 24) || (section === "math" ? "math_mock" : "ielts"),
+      currentScore: Number.isFinite(Number(plan.currentScore)) ? Number(plan.currentScore) : 500,
+      targetScore: Number.isFinite(Number(plan.targetScore)) ? Number(plan.targetScore) : 720,
+      ieltsScore: Number.isFinite(Number(plan.ieltsScore)) ? Number(plan.ieltsScore) : null,
+      domainStats: {},
+    });
+    if (!isPlainObject(rebuilt) || !Array.isArray(rebuilt.weeks)) return plan;
+    rebuilt.weeks.forEach((week, weekIndex) => {
+      const oldWeek = Array.isArray(plan.weeks) ? plan.weeks[weekIndex] : null;
+      if (!oldWeek || !Array.isArray(oldWeek.tasks)) return;
+      week.tasks.forEach((task, taskIndex) => {
+        const oldTask = oldWeek.tasks[taskIndex];
+        if (oldTask && oldTask.done) task.done = true;
+      });
+    });
+    if (plan.createdAt) rebuilt.createdAt = plan.createdAt;
+    return rebuilt;
+  }
+
+  function migrateLegacyStudyContent() {
+    const data = readStudyData();
+    let changed = false;
+
+    const mistakes = data.mistakes.map((item) => {
+      let next = item;
+      const fix = LEGACY_MISTAKE_MAP[next.title];
+      if (fix) {
+        next = { ...next, title: fix.title, note: fix.note };
+        changed = true;
+      }
+      if (next.tag === "Namuna") {
+        next = { ...next, tag: "Sample" };
+        changed = true;
+      }
+      if (next.date === "Namuna") {
+        next = { ...next, date: "Sample" };
+        changed = true;
+      }
+      return next;
+    });
+
+    const customWords = data.vocab.customWords.map((item) => {
+      let next = item;
+      if (item.pron === "shaxsiy so\u2018z") {
+        next = { ...next, pron: "custom word" };
+        changed = true;
+      }
+      if (item.meaning === "Shaxsiy lug\u2018at so\u2018zi") {
+        next = { ...next, meaning: "Custom vocabulary word" };
+        changed = true;
+      }
+      return next;
+    });
+
+    const roadmaps = { ...data.roadmaps };
+    ["english", "math"].forEach((section) => {
+      if (planNeedsEnglish(roadmaps[section])) {
+        roadmaps[section] = rebuildPlanInEnglish(roadmaps[section]);
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      saveStudyData({ mistakes, vocab: { ...data.vocab, customWords }, roadmaps });
+    }
+    return changed;
   }
 
   function readStudyData() {
@@ -776,7 +886,8 @@
   }
 
   function setProfile(profile) {
-    const name = safeStoredString(profile.name, 60) || "Guest";
+    const rawName = safeStoredString(profile.name, 60);
+    const name = rawName === "Mehmon" ? "Guest" : rawName || "Guest";
     const email = safeStoredString(profile.email, 120);
     const initial = (name.charAt(0) || "M").toUpperCase();
     $("#greeting-name").textContent = `Hello, ${name}`;
@@ -3180,6 +3291,7 @@
           quiz: { ...base.quiz, ...(validated.study.quiz || {}) },
         };
         localStorage.setItem(STUDY_STORAGE_KEY, JSON.stringify(merged));
+        migrateLegacyStudyContent();
         syncQuizStateFromStore();
         renderDailyQuiz();
         restoreStudyData();

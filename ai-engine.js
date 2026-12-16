@@ -452,5 +452,6 @@ In English, give 4-5 short, specific bullet points:
     testConnection,
     generateRoadmap,
     analyzeMistakes,
+    buildLocalRoadmap,
   };
 })();

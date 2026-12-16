@@ -186,7 +186,12 @@
     try {
       const profile = JSON.parse(localStorage.getItem("compusat_profile") || "null");
       if (!profile || typeof profile.name !== "string" || typeof profile.email !== "string") return null;
-      return { name: profile.name, email: profile.email, guest: Boolean(profile.guest) };
+      let name = profile.name;
+      if (profile.guest && (name === "Mehmon" || name === "Меҳмон")) {
+        name = "Guest";
+        localStorage.setItem("compusat_profile", JSON.stringify({ ...profile, name }));
+      }
+      return { name, email: profile.email, guest: Boolean(profile.guest) };
     } catch {
       return null;
     }
